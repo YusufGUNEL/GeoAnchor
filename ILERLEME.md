@@ -1174,3 +1174,58 @@ kalem kabaca yarıya iner.
 Süre sayıları arka planda veri indirmesi sürerken alındı; aynı betiğin ilk
 koşusunda odometri medyanı 222 ms çıkmıştı. Kesin karşılaştırma için makine
 boşken yeniden ölçülmeli.
+
+## Faz 19 — Eşleme ayrı iş parçacığında (2026-11-28)
+
+Senkron hatta her kare eşlemeyi bekliyor; eşleme 2 sn sürerse konum da 2 sn
+gecikiyor. `src/realtime.py` iki süzgeç tutuyor. Gecikmeli süzgeç eşleme iş
+parçacığına ait ve son ölçülen karede duruyor. Canlı süzgeç onun son
+kopyasından başlıyor, sonraki karelerin odometrisini uyguluyor ve her karede
+konumu hemen veriyor. Eşleme bittiğinde ölçüm ait olduğu karede süzgece
+giriyor. Eşleştirici meşgulken gelen kareler yalnızca odometriyle geçiliyor,
+eşleştirici boşalınca en yeni kareyi alıyor.
+
+`SequentialLocalizer.step` bunun için `predict` ve `_measure` olarak ikiye
+bölündü, davranış aynı (regresyon testi geçiyor). `sync=True` modu 40 karede
+`step` ile birebir aynı konumu veriyor (`tests/test_realtime.py`). Odometride
+önceki karenin SIFT sonucu artık saklanıyor; sonuç değişmiyor, hesap yarıya
+iniyor.
+
+`scripts/41_gercek_zaman.py` kareleri sabit hızda "kameradan düşürüyor". Veri
+kümesinde kareler ~7 sn arayla çekilmiş (medyan 95 m), dolayısıyla 2 Hz
+oynatma zamanı ~14 kat sıkıştırıyor: hareket aynı, eşlemeye kalan süre 14 kat
+az. Uçuş 03, 768 kare:
+
+| mod | konum gecikmesi medyan / p95 (ms) | eşlenen kare | medyan hata | %90 hata |
+|---|---|---|---|---|
+| senkron (taban) | 910 / 2550 | %100 | 6,21 m | 14,54 m |
+| 1 Hz | 215 / 286 | %87 | 7,64 m | 31,81 m |
+| 2 Hz | 227 / 319 | %53 | 10,14 m | 148,67 m |
+| 2 Hz, tekrar | 210 / 303 | %52 | 10,68 m | 167,29 m |
+
+Senkron taban 6,21 m ile `07` ve `40` ile aynı; önbelleksiz yol ve yeni
+kod aynı konumları buluyor.
+
+**Gecikme.** Yayın 1-2 ms; gecikmenin tamamı JPEG okuma (~80 ms) ve SIFT
+odometrisi (~125 ms). İlk 100 karelik denemede p95 186 ms ve odometri medyanı
+60 ms çıkmıştı; tam koşularda aynı kod 125 ms aldı. Arka planda veri indirmesi
+sürüyordu, güç modu da buradan okunamadı. Hedef (p95 ≤ 200 ms) bu koşularda
+tutmadı; makine boşken yeniden ölçülmeli.
+
+**Hata kuyruğu.** Kötü bölgeler kare 192, 288, 517 ve 576 civarı, yani tarama
+deseninin dönüşleri. Senkron taban da kare 192'de kırılıyor (293 m): dönüşte
+odometri kaçıyor, 8 kare boyunca eşleme tutmuyor, kare 200'deki küresel
+aramayla düzeliyor. Asenkron hatta kırılma aynı, toparlanma geç: küresel arama
+8 LoFTR çağrısı ve 3-5 sn sürüyor, 2 Hz'de bu ~10 kare ediyor ve o karelerde
+yayınlanan konum hâlâ eski. Senkron hat aynı süreyi gecikme olarak ödüyor
+(2 Hz'de kuyruk sınırsız büyür, çalışamaz).
+
+Denendi ve elendi: eşlenmeden geçilen kareleri "ölçümsüz" saymamak (süzgeç
+kayıp kararını geç versin diye). %90 hata 167 m'den 148 m'ye indi, iki koşu
+arası farkla aynı büyüklükte; etkisi yok.
+
+**Sonuç.** Altyapı doğru çalışıyor ve konum her karede ~200 ms içinde çıkıyor,
+ama "hata tabanla aynı" koşulu 2 Hz'de tutmuyor. Kuyruğu süzgeç değil
+küresel aramanın süresi belirliyor; bu 1.5'in (hızlı eşleştirici) konusu.
+2 Hz sıkıştırılmış oynatma en kötü durum: gerçek 2 Hz kamerada kareler ~7 m
+arayla gelir ve dönüşte odometri bu kadar kolay kaçmaz.

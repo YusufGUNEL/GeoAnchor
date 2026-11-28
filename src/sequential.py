@@ -218,6 +218,11 @@ class SequentialLocalizer:
             res.yaw_bias = self.yaw_bias
             return res
 
+        self.predict(yaw, d_north, d_east)
+        return self._measure(qg, qemb, pitch, roll, height, yaw)
+
+    def predict(self, yaw, d_north=None, d_east=None):
+        """Tahmin adımı: odometri artışını (yoksa ölü hesabı) süzgece uygular."""
         # 2) tahmin: pusula duzeltmeli odometri artisi
         #
         # ÖNEMLİ: tahmin HER ZAMAN yapılır — süzgeç kendini kaybetmiş olsa bile.
@@ -236,6 +241,13 @@ class SequentialLocalizer:
             # odometri kaçtı: yönü ataletsel birimden, hızı geçmişten al
             self.pf.dead_reckon(*self._dr_step(yaw))
 
+    def skip(self):
+        """Eşlemesi hiç denenmeyen kare (eşleştirici meşgulken gelen): ölçümsüz sayılır."""
+        self.pf.update([])
+
+    def _measure(self, qg, qemb, pitch, roll, height, yaw) -> StepResult:
+        """Ölçüm adımı: süzgecin şu anki tahmini etrafında uydu eşlemesi."""
+        res = StepResult()
         pn, pe = self.pf.estimate()
         # Kapı genişliği belirsizliğe göre ayarlanır: süzgeç emin değilse
         # uzaktaki ölçümleri de kabul etmeli, yoksa kendini toparlayamaz.
