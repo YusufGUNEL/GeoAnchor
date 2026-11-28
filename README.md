@@ -731,7 +731,7 @@ Written down first, so nothing here is oversold.
 ## Reproducing
 
 ```bash
-pip install torch torchvision timm kornia opencv-python rasterio gdown \
+pip install torch torchvision timm kornia opencv-python rasterio gdown huggingface_hub \
             numpy pandas matplotlib imageio
 
 # 1. data (2.04 GB sample of UAV-VisLoc, flight 03)
@@ -751,12 +751,13 @@ python scripts/06_odometry.py         # PHASE 2 odometry + drift
 python scripts/06b_vo_calibrate.py    # odometry calibration, read by 07
 python scripts/06c_yaw_from_map.py    # compass bias measured from the map
 python scripts/07_sequential.py       # PHASE 3 fusion  ← main result
-python -m pytest tests                # regression: first 150 frames of 07 (~2 min)
+python -m pytest tests                # regression: first 150 frames of 07 + async equivalence (~3 min)
 python scripts/08_robustness.py       # PHASE 4 degradation + outage
 python scripts/11_ablation.py         # PHASE 5 ablation
 python scripts/09_figures.py          # figures (add --tr for the Turkish set)
 python scripts/12_robustness_figure.py
 python scripts/13_blur_fix.py             # blur mitigation
+python scripts/00b_download_full.py      # full set: 11 flights, ~24 GB (Hugging Face), read by 20
 python scripts/20_multiflight.py          # 9-flight evaluation
 python scripts/21_why_flights_differ.py   # why flights differ
 python scripts/23_difficulty_figure.py

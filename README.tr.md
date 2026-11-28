@@ -714,7 +714,7 @@ Hiçbir şey abartılmasın diye önce bunlar yazıldı.
 ## Yeniden üretmek için
 
 ```bash
-pip install torch torchvision timm kornia opencv-python rasterio gdown \
+pip install torch torchvision timm kornia opencv-python rasterio gdown huggingface_hub \
             numpy pandas matplotlib imageio
 
 # 1. veri (UAV-VisLoc'un 2,04 GB'lık örneği, uçuş 03)
@@ -734,12 +734,13 @@ python scripts/06_odometry.py         # FAZ 2 odometri + sürüklenme
 python scripts/06b_vo_calibrate.py    # odometri kalibrasyonu, 07 bunu okur
 python scripts/06c_yaw_from_map.py    # pusula sapmasını haritadan ölç
 python scripts/07_sequential.py       # FAZ 3 füzyon  ← ana sonuç
-python -m pytest tests                # regresyon: 07'nin ilk 150 karesi (~2 dk)
+python -m pytest tests                # regresyon: 07'nin ilk 150 karesi + asenkron eşdeğerlik (~3 dk)
 python scripts/08_robustness.py       # FAZ 4 bozulma + ölçüm kesintisi
 python scripts/11_ablation.py         # FAZ 5 ablasyon
 python scripts/09_figures.py --tr     # şekiller (--tr olmadan İngilizce)
 python scripts/12_robustness_figure.py
 python scripts/13_blur_fix.py             # blur mitigation
+python scripts/00b_download_full.py      # tam küme: 11 uçuş, ~24 GB (Hugging Face), 20 bunu okur
 python scripts/20_multiflight.py          # 9-flight evaluation
 python scripts/21_why_flights_differ.py   # why flights differ
 python scripts/23_difficulty_figure.py
