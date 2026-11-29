@@ -130,6 +130,7 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
     cov = np.full((flight.n_frames, 2, 2), np.nan)   # 1.6 saglik kalibrasyonu icin
     meas = np.zeros(flight.n_frames, bool)
     inl = np.zeros(flight.n_frames)
+    err_ne = np.full((flight.n_frames, 2), np.nan)   # işaretli hata (kuzey, doğu), 2.4 SITL için
     for i in range(flight.n_frames):
         r = d.iloc[i]
         qg = cv2.cvtColor(np.ascontiguousarray(q[i]), cv2.COLOR_RGB2GRAY)
@@ -150,6 +151,7 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
         meas[i], inl[i] = res.measured, res.inliers
         if np.isfinite(res.north):
             err[i] = float(np.hypot(res.north - gt_n[i], res.east - gt_e[i]))
+            err_ne[i] = (res.north - gt_n[i], res.east - gt_e[i])
 
     e = err[np.isfinite(err)]
     if len(e) == 0:
@@ -164,7 +166,7 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
             "loftr": float(nl.mean())})
     np.savez(ROOT / "results" / f"20_flight_{fid}{TAG_SUFFIX}.npz", err=err, n_loftr=nl,
              cov=cov, measured=meas, inliers=inl, t_s=d["t_s"].values, odo_dn=dn, odo_de=de,
-             vo_err=vo_err, dist=d["cum_dist_m"].values)
+             vo_err=vo_err, dist=d["cum_dist_m"].values, err_ne=err_ne)
     rec["sure_dk"] = float((time.time() - t0) / 60)
     sat.close()
     return rec

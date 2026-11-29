@@ -1,0 +1,39 @@
+{
+  "yol": "gps_input",
+  "sigma_m": 10.0,
+  "parametre": {
+    "GPS1_TYPE": 14,
+    "GPS1_DELAY_MS": 200,
+    "SIM_GPS1_ENABLE": 0,
+    "EK3_CHECK_SCALE": 500
+  },
+  "ekf_hazir_sn": 40.90563917160034,
+  "arm": true,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gorev_noktasi": 4,
+  "indi_ve_disarm": true,
+  "ekf_hata_medyan_m": 1.0159784469570348,
+  "ekf_hata_p95_m": 2.767349858869075,
+  "ekf_hata_max_m": 3.70731589733392,
+  "inis_eve_uzaklik_m": 12.46264984719328,
+  "basarili": true,
+  "statustext": [
+    "Mission: 1 WP",
+    "Reached command #1",
+    "Mission: 2 WP",
+    "Reached command #2",
+    "Mission: 3 WP",
+    "Reached command #3",
+    "Mission: 4 WP",
+    "Reached command #4",
+    "Mission: 5 RTL",
+    "SIM Hit ground at 0.497822 m/s",
+    "Disarming motors"
+  ]
+}

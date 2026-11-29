@@ -1,0 +1,49 @@
+{
+  "yol": "vision",
+  "sigma_m": 10.0,
+  "parametre": {
+    "GPS1_TYPE": 0,
+    "SIM_GPS1_ENABLE": 0,
+    "VISO_TYPE": 1,
+    "VISO_DELAY_MS": 200,
+    "EK3_SRC1_POSXY": 6,
+    "EK3_SRC1_VELXY": 6,
+    "EK3_SRC1_POSZ": 1,
+    "EK3_SRC1_VELZ": 0,
+    "EK3_SRC1_YAW": 1,
+    "VISO_POS_M_NSE": 10.0
+  },
+  "koken_onay": true,
+  "ekf_hazir_sn": 0.08114242553710938,
+  "arm": true,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "gorev_noktasi": 4,
+  "indi_ve_disarm": false,
+  "ekf_hata_medyan_m": 0.6038081392703787,
+  "ekf_hata_p95_m": 2.197308737927551,
+  "ekf_hata_max_m": 2.9162054331715574,
+  "inis_eve_uzaklik_m": 0.8594986504072063,
+  "basarili": false,
+  "statustext": [
+    "EKF3 lane switch 1",
+    "EKF primary changed:1",
+    "Reached command #2",
+    "Mission: 3 WP",
+    "EKF3 lane switch 0",
+    "EKF primary changed:0",
+    "EKF3 lane switch 1",
+    "EKF primary changed:1",
+    "EKF3 lane switch 0",
+    "EKF primary changed:0",
+    "Reached command #3",
+    "Mission: 4 WP",
+    "Reached command #4",
+    "Mission: 5 RTL",
+    "SIM Hit ground at 0.505395 m/s"
+  ]
+}

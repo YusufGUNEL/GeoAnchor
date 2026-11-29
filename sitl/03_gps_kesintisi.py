@@ -1,0 +1,158 @@
+"""2.4a: GPS görev ortasında kesiliyor; otopilot GeoAnchor'la görevi bitirip eve dönebiliyor mu?
+
+Kamera simülasyonu yok. GeoAnchor'ın çıktısı yerine, gerçek bir uçuşta ölçülmüş
+hata dizisi oynatılır: uçuş 03 ya da 09'un XFeat+LighterGlue koşusundaki
+işaretli (kuzey, doğu) hata ve sağlık modelinin σ'sı, SITL'de uçulan yola göre
+(veri kümesinde kat edilen mesafe = SITL'de kat edilen mesafe). Eşlemesiz
+aralıklar, yeniden çapa atma sıçramaları ve σ'nın büyümesi dizide olduğu gibi.
+
+Kurulum:
+  GPS1 = SITL'in simüle GPS'i. GPS2 = GeoAnchor, GPS_INPUT ile (GPS2_TYPE=14),
+  her zaman besleniyor ama daha az uydu bildiriyor; GPS1 sağlamken birincil o.
+  GPS_AUTO_SWITCH=1 (en iyisini kullan): GPS1 kesilince otopilot kendisi geçer.
+  Görev: 1 km kuzeye (GPS var), orada GPS1 kapatılır (SIM_GPS1_ENABLE=0), sonra
+  2 km'lik üç ayaklı tarama, RTL ile eve dönüş ve iniş. Hız 15 m/s, 120 m.
+  --kaynak yok: GPS2 yok, aynı kesinti; karşılaştırma için.
+
+Başarı: bütün görev noktalarına ulaşıldı ve araç gerçek ev konumunun 30 m
+yakınında indi (GeoAnchor'ın uçuş 03 p90 hatası ~20 m).
+
+    python sitl/03_gps_kesintisi.py --kaynak 03
+Çıktı: results/sitl_03_<kaynak>.json, results/sitl_03_<kaynak>.npz (iz)
+"""
+import sys
+import json
+import time
+import argparse
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.stdout.reconfigure(encoding="utf-8")
+
+import numpy as np  # noqa: E402
+from pymavlink import mavutil  # noqa: E402
+
+from sitl.ortak import Sitl, KonumKaynagi, offset_latlon, dist_m  # noqa: E402
+from src.health import HealthMonitor  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+HOME = (32.3046267, 119.8968847, 0.0, 321.0)
+ALT, HIZ = 120.0, 15.0
+# (kuzey, doğu) m, evden; ilk nokta GPS'li, sonra kesinti
+ROTA = [(1000, 0), (1000, 2000), (1400, 2000), (1400, 0), (1800, 0), (1800, 2000)]
+BASARI_M = 30.0
+
+
+def hata_dizisi(fid: str, bas_orani: float = 0.3):
+    """Uçuşun %30'undan başlayan işaretli hata, σ ve yol (m), uçulan yola göre."""
+    z = np.load(ROOT / "results" / f"20_flight_{fid}_xfeatlg_ne.npz")
+    hm = HealthMonitor()
+    sig = np.full(len(z["err"]), np.nan)
+    for i in range(len(sig)):
+        a = b = None
+        if i > 0 and np.isfinite(z["odo_dn"][i - 1]):
+            a, b = float(z["odo_dn"][i - 1]), float(z["odo_de"][i - 1])
+        if np.all(np.isfinite(z["cov"][i])):
+            sig[i] = hm.update(z["cov"][i], bool(z["measured"][i]), a, b)["sigma_m"]
+    dist = z["dist"] - z["dist"][int(bas_orani * len(sig))]
+    k = int(bas_orani * len(sig))
+    return dist[k:], z["err_ne"][k:], sig[k:], z["measured"][k:]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kaynak", default="03", help="03, 09 (uçuş hata dizisi) ya da yok")
+    a = ap.parse_args()
+    yok = a.kaynak == "yok"
+    prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
+           "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
+    hata_fn, oynatma = None, None
+    if not yok:
+        dist, ene, sig, meas = hata_dizisi(a.kaynak)
+
+        def hata_fn(t, yol_m):
+            i = min(int(np.searchsorted(dist, yol_m)), len(dist) - 1)
+            dn, de = ene[i]
+            if not np.isfinite(dn):
+                return (0.0, 0.0, 50.0, True)
+            return (float(dn), float(de), float(max(sig[i], 1.0)), False)
+        oynatma = {"ucus": a.kaynak, "yol_km": float(dist[-1] / 1000),
+                   "hata_medyan_m": float(np.nanmedian(np.hypot(*ene.T))),
+                   "hata_p95_m": float(np.nanpercentile(np.hypot(*ene.T), 95)),
+                   "esleme_orani": float(np.mean(meas))}
+
+    s = Sitl(HOME, speedup=1, params=prm)
+    src = None
+    out = {"kaynak": a.kaynak, "parametre": prm, "oynatilan_hata": oynatma}
+    iz = []            # (t, gerçek lat, lon, ekf lat, lon, kesinti_sonrasi, gps2 gönderilen sigma)
+    msgs = []
+    try:
+        if not yok:
+            src = KonumKaynagi("gps_input", gecikme_s=0.2, hata_fn=hata_fn, gps_id=1, uydu=6)
+        out["ekf_hazir_sn"] = s.wait_ekf_ok(timeout=120)
+        wps = [offset_latlon(HOME[0], HOME[1], n, e) + (ALT,) for n, e in ROTA]
+        s.upload_mission(wps)
+        s.arm_takeoff(ALT, timeout=180)
+        s.mode("AUTO")
+        reached, truth, ekf = set(), None, None
+        kesildi, t_kes, landed, mode_log = False, None, False, []
+        t0 = time.time()
+        while time.time() - t0 < 1800:
+            msg = s.recv(["MISSION_ITEM_REACHED", "GLOBAL_POSITION_INT", "SIMSTATE",
+                          "HEARTBEAT", "STATUSTEXT"], 2)
+            if msg is None:
+                continue
+            ty = msg.get_type()
+            if ty == "SIMSTATE":
+                truth = (msg.lat / 1e7, msg.lng / 1e7)
+            elif ty == "GLOBAL_POSITION_INT" and truth is not None:
+                ekf = (msg.lat / 1e7, msg.lon / 1e7)
+                iz.append((time.time() - t0, *truth, *ekf, kesildi, msg.relative_alt / 1000))
+            elif ty == "MISSION_ITEM_REACHED":
+                if msg.seq not in reached:
+                    print(f"  görev noktası {msg.seq} ({time.time() - t0:.0f} sn)", flush=True)
+                reached.add(msg.seq)
+                if msg.seq == 1 and not kesildi:
+                    s.set_param("SIM_GPS1_ENABLE", 0)
+                    kesildi, t_kes = True, time.time() - t0
+                    print(f"  GPS1 kesildi ({t_kes:.0f} sn)", flush=True)
+            elif ty == "STATUSTEXT":
+                msgs.append((round(time.time() - t0), msg.text))
+                if kesildi:
+                    print(f"  [{time.time() - t0:.0f}] {msg.text}", flush=True)
+            elif ty == "HEARTBEAT" and msg.type == mavutil.mavlink.MAV_TYPE_QUADROTOR:
+                if not mode_log or mode_log[-1][1] != msg.custom_mode:
+                    mode_log.append((round(time.time() - t0), msg.custom_mode))
+                if kesildi and not msg.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED:
+                    landed = True
+                    break
+            if yok and kesildi and time.time() - t0 - t_kes > 600:
+                break
+        A = np.array([r[:6] for r in iz], float)
+        e = np.array([dist_m(r[1], r[2], r[3], r[4]) for r in iz])
+        after = A[:, 5] > 0
+        land_d = dist_m(HOME[0], HOME[1], *truth)
+        out.update({
+            "gps_kesildi_sn": t_kes, "ulasilan": sorted(reached), "gorev_noktasi": len(wps),
+            "indi_ve_disarm": landed, "inis_eve_uzaklik_m": land_d,
+            "kesinti_sonrasi_ekf_hata_medyan_m": float(np.median(e[after])) if after.any() else None,
+            "kesinti_sonrasi_ekf_hata_p95_m": float(np.percentile(e[after], 95)) if after.any() else None,
+            "kesinti_sonrasi_ekf_hata_max_m": float(np.max(e[after])) if after.any() else None,
+            "kesinti_sonrasi_yol_km": float(sum(dist_m(*A[i - 1, 1:3], *A[i, 1:3])
+                                                for i in range(1, len(A)) if A[i, 5]) / 1000),
+            "mod_gecmisi": mode_log, "statustext": msgs[-40:],
+            "basarili": bool(landed and len(reached) >= len(wps) and land_d < BASARI_M)})
+        np.savez(ROOT / "results" / f"sitl_03_{a.kaynak}.npz", iz=A, ekf_hata=e)
+    finally:
+        if src is not None:
+            src.close()
+        s.close()
+    print(json.dumps({k: v for k, v in out.items() if k not in ("statustext", "parametre",
+                                                                  "mod_gecmisi")},
+                     ensure_ascii=False, indent=1))
+    (ROOT / "results" / f"sitl_03_{a.kaynak}.json").write_text(
+        json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

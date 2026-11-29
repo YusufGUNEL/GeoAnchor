@@ -1,0 +1,24 @@
+{
+  "yol": "gps_input",
+  "sigma_m": 10.0,
+  "parametre": {
+    "GPS1_TYPE": 14,
+    "GPS1_DELAY_MS": 200,
+    "SIM_GPS1_ENABLE": 0
+  },
+  "ekf_hazir_sn": null,
+  "arm": false,
+  "hata": "arm edilemedi",
+  "ulasilan": [],
+  "gorev_noktasi": 4,
+  "indi_ve_disarm": false,
+  "ekf_hata_medyan_m": NaN,
+  "ekf_hata_p95_m": NaN,
+  "ekf_hata_max_m": NaN,
+  "inis_eve_uzaklik_m": null,
+  "basarili": false,
+  "statustext": [
+    "Arm: GPS 1: not healthy",
+    "PreArm: GPS 1: not healthy"
+  ]
+}

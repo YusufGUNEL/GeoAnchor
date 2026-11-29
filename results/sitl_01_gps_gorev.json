@@ -1,0 +1,14 @@
+{
+  "gorev_noktasi": 4,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "indi_ve_disarm": true,
+  "eve_uzaklik_m": 0.02915134490160996,
+  "son_irtifa_m": -0.012,
+  "basarili": true
+}
