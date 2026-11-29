@@ -1390,3 +1390,24 @@ adım örtüşmeyi %37'ye düşürüyor, odometri karelerin %95'i yerine %50'sin
 tutuyor (05, 09, 11 gibi yüksek irtifalı uçuşlarda %87-89). Gerçek 2 Hz
 kamerada adım ~9 m olacağı için bu durum orada oluşmaz; yine de odometriyi
 daha geniş bir kırpmada yapmak kare atlamaya karşı doğrudan çözüm olur.
+
+## Faz 23 — Odometri penceresi: denendi, elendi (2026-11-29)
+
+Faz 22'de her 2. karede odometri tutması %95'ten %50'ye düşmüştü. Hipotez:
+300 m'lik kırpma dar, genişletilirse örtüşme kalır; ayrıca döndürmeden kalan
+siyah köşelerin kenarı SIFT'i yanıltıyor olabilir. `scripts/43_odometri_pencere.py`
+yalnızca odometriyi ölçüyor (süzgeç yok), 7 uçuş, uçuş başına ilk 300 kare
+(`results/43_odometri_pencere.json`). 7 uçuş ortalaması:
+
+| ayar | her kare: tutma / adım hatası | her 2. kare: tutma / adım hatası |
+|---|---|---|
+| 300 m (şimdiki) | %92,3 / 23,9 m | %64,6 / 33,5 m |
+| 300 m + köşe maskesi | %92,2 / 24,6 m | %64,8 / 32,0 m |
+| 600 m + köşe maskesi | %85,2 / 27,3 m | %52,8 / 35,2 m |
+
+Maske etkisiz, geniş kırpma kötü. Darboğaz pencere değil, İHA'nın kendi görüş
+alanı: uçuş 03'te karenin kısa kenarı ~303 m, uçuş 06'da ~266 m. 190 m'lik
+adımda gerçek örtüşme zaten az; 600 m'lik kırpma yalnızca siyah alan ve yarı
+çözünürlük ekliyor (06'da her karede bile %94 → %51). Kare atlatmadaki kayıp
+veri kümesinin seyrek çekiminden geliyor (kare başına ~95 m, görüş alanının
+üçte biri); 1-2 Hz bir kamerada örtüşme %95'in üstünde. Şimdiki ayar kalıyor.

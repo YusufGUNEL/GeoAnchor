@@ -45,14 +45,20 @@ class VisualOdometry:
         self.min_inliers = min_inliers
         self._last = None                # (görüntü, anahtar noktalar, tanımlayıcılar)
 
-    def step(self, prev_gray: np.ndarray, curr_gray: np.ndarray) -> OdoStep:
-        """prev -> curr hareketi. Döndürülen değer İHA'nın yer üstündeki yer değiştirmesi."""
+    def step(self, prev_gray: np.ndarray, curr_gray: np.ndarray,
+             prev_mask: np.ndarray | None = None,
+             curr_mask: np.ndarray | None = None) -> OdoStep:
+        """prev -> curr hareketi. Döndürülen değer İHA'nın yer üstündeki yer değiştirmesi.
+
+        Maske (uint8, 0 = kullanma) döndürmeden kalan siyah köşeleri dışlar; o
+        köşelerin kenarı her karede aynı yerde durduğu için kaymayı sıfıra çeker.
+        """
         # Ardışık çağrılarda prev bir önceki çağrının curr'ı: SIFT'i yeniden hesaplama
         if self._last is not None and self._last[0] is prev_gray:
             _, k1, d1 = self._last
         else:
-            k1, d1 = self.sift.detectAndCompute(prev_gray, None)
-        k2, d2 = self.sift.detectAndCompute(curr_gray, None)
+            k1, d1 = self.sift.detectAndCompute(prev_gray, prev_mask)
+        k2, d2 = self.sift.detectAndCompute(curr_gray, curr_mask)
         self._last = (curr_gray, k2, d2)
         if d1 is None or d2 is None or len(k1) < 10 or len(k2) < 10:
             return OdoStep(ok=False)
