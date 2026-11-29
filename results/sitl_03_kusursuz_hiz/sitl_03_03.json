@@ -1,0 +1,97 @@
+{
+  "kaynak": "03",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "03",
+    "yol_km": 51.71798631754557,
+    "hata_medyan_m": 8.388157537920158,
+    "hata_p95_m": 24.169605701703347,
+    "esleme_orani": 0.9330855018587361
+  },
+  "ekf_hazir_sn": 40.812554359436035,
+  "gps_kesildi_sn": 105.34874820709229,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 13.287736434150771,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 9.01536708459937,
+  "kesinti_sonrasi_ekf_hata_p95_m": 40.58801950868508,
+  "kesinti_sonrasi_ekf_hata_max_m": 56.28313275134564,
+  "kesinti_sonrasi_yol_km": 9.505309054196582,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      309,
+      "Reached command #2"
+    ],
+    [
+      309,
+      "Mission: 3 WP"
+    ],
+    [
+      352,
+      "Reached command #3"
+    ],
+    [
+      352,
+      "Mission: 4 WP"
+    ],
+    [
+      555,
+      "Reached command #4"
+    ],
+    [
+      555,
+      "Mission: 5 WP"
+    ],
+    [
+      598,
+      "Reached command #5"
+    ],
+    [
+      598,
+      "Mission: 6 WP"
+    ],
+    [
+      805,
+      "Reached command #6"
+    ],
+    [
+      805,
+      "Mission: 7 RTL"
+    ],
+    [
+      1184,
+      "SIM Hit ground at 0.496556 m/s"
+    ],
+    [
+      1186,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": true
+}

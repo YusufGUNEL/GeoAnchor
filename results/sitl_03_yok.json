@@ -1,0 +1,81 @@
+{
+  "kaynak": "yok",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 0,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": null,
+  "ekf_hazir_sn": 40.43735718727112,
+  "gps_kesildi_sn": 105.34668731689453,
+  "ulasilan": [
+    1
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1017.9472359360274,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 8.04828876780627,
+  "kesinti_sonrasi_ekf_hata_p95_m": 15.859304015433286,
+  "kesinti_sonrasi_ekf_hata_max_m": 16.39557598164791,
+  "kesinti_sonrasi_yol_km": 0.11270539630192701,
+  "mod_gecmisi": [
+    [
+      0,
+      3
+    ],
+    [
+      113,
+      9
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      113,
+      "EKF3 lane switch 1"
+    ],
+    [
+      113,
+      "EKF primary changed:1"
+    ],
+    [
+      113,
+      "EKF variance"
+    ],
+    [
+      113,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      120,
+      "EKF3 IMU1 stopped aiding"
+    ],
+    [
+      120,
+      "EKF3 IMU0 stopped aiding"
+    ],
+    [
+      128,
+      "SmartRTL deactivated: bad position"
+    ],
+    [
+      213,
+      "SIM Hit ground at 0.496948 m/s"
+    ],
+    [
+      215,
+      "Disarming motors"
+    ],
+    [
+      215,
+      "EKF primary changed:0"
+    ]
+  ],
+  "basarili": false
+}

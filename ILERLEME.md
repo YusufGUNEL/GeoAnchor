@@ -1507,3 +1507,99 @@ Uçuş 06, kare 92-183 hariç:
   başarısız uçuşlarda büyük kazanç (08: 637 → 62 m).
 - 1.6 bitti: kalibre 2σ 10 uçuşun toplamında %94,8; uçuş bazında 06 hatalı kesim
   hariç %91,4, %90'ın altında kalan tek uçuş 11 (%88).
+
+## Faz 27 — Simülasyon: Windows SITL ve konum yolunun seçimi (2026-11-29)
+
+Yol haritası 2.1'in tam hali (WSL2 + Gazebo) yönetici izni ve yeniden başlatma
+istiyor. Kamerasız kısmı beklemesin diye ArduPilot'un Windows için derlenmiş
+SITL'i kullanıldı (Mission Planner'ın indirdiği ArduCopter, kararlı sürüm,
+commit 4197ced). Sistem kurulumu yok: `D:\GeoAnchorData\sitl\copter` altına
+indirilen exe + Cygwin DLL'leri, `.venv`'e `pymavlink` 2.4.50. Dosya `.elf`
+adıyla geliyor ama Windows PE; `.exe` kopyasıyla çalışıyor.
+
+**2.1b — GPS'li görev** (`sitl/01_gps_gorev.py`, `results/sitl_01_gps_gorev.json`):
+uçuş 03'ün ilk karesinde kalkış, 120 m'de 600 m kenarlı kare, RTL, iniş.
+5/5 görev noktası, evden 0,03 m uzağa indi ve motorları kapattı.
+
+**2.2 — GeoAnchor konumu hangi yoldan?** (`sitl/02_konum_yolu.py`). Simüle GPS
+hiç yok; konum = SITL'in gerçek konumu + 0,2 s gecikme + σ 10 m Gauss gürültü
+(GeoAnchor'ın canlı yolundaki medyan hatanın ölçeği). Aynı kare görev.
+
+| | GPS_INPUT (GPS1_TYPE=14) | VISION_POSITION_ESTIMATE (VISO_TYPE=1) |
+|---|---|---|
+| görev | 5/5, indi ve disarm | 4/4 + RTL, yere değdi ama 15 dk içinde disarm olmadı |
+| hazırlık | iki parametre (aşağıda) | EKF kökeni SET_GPS_GLOBAL_ORIGIN ile; ilk gönderimler düşüyor, onay gelene kadar yinelemek gerekti |
+| uçuşta | olay yok | EKF şeritleri (lane) dört kez yer değiştirdi |
+| `results/` | `sitl_02_gps_input_s10.json` | `sitl_02_vision_s10.json` |
+
+Seçim: **GPS_INPUT**. GeoAnchor zaten mutlak enlem/boylam üretiyor; bu yol
+köken istemiyor ve otopilotun olağan GPS yedekleme mantığıyla (GPS_AUTO_SWITCH)
+çalışıyor, yani GPS kesilince kaynak değiştirmek için ek komut gerekmiyor.
+Ölçülen iki koşul:
+
+- ArduPilot GPS'i, güncellemeler arası ortalama süre 215 ms altında değilse
+  "not healthy" sayıyor (AP_GPS::is_healthy). GeoAnchor'ın 2 Hz çıktısı
+  doğrudan gönderilince araç arm edilemedi (`sitl_02_gps_input_s10_2hz.json`).
+  Köprü ölçümü 2 Hz'de yeniliyor, son ölçümü hızla ileri iterek 10 Hz gönderiyor.
+- EKF, hAcc'si ~5 m üstündeki GPS'i başlangıçta reddediyor ("AHRS: waiting for
+  home"). Doğruluğu küçük göstermek yerine `EK3_CHECK_SCALE` 500'e çıkarıldı;
+  hAcc dürüstçe σ olarak gönderiliyor.
+
+Sınır: bu testte hız gürültüsüz verildi, EKF hatası bu yüzden iyimser (medyan
+~1 m). Bu sayı yalnızca yol seçimi için; doğruluk iddiası değil. Doğruluk 2.4a'da
+gerçek hata dizisiyle ölçülüyor. Gelecek adım için `scripts/20_multiflight.py`
+artık işaretli hatayı da (`err_ne`) kaydediyor; uçuş 03, 09, 05 yeniden koşuldu
+(`20_multiflight_xfeatlg_ne.json`), sonuç önceki koşuyla aynı (03: 8,61 → 8,53 m
+medyan; 09 ve 05 birebir).
+
+## Faz 28 — GPS görev ortasında kesiliyor: GeoAnchor'la görev (2026-11-29)
+
+`sitl/03_gps_kesintisi.py`. Kamera simülasyonu yok; GeoAnchor'ın çıktısı yerine
+gerçek uçuşlarda ölçülmüş hata dizisi oynatılıyor: XFeat+LighterGlue koşusunun
+işaretli (kuzey, doğu) hatası ve sağlık modelinin σ'sı, SITL'de uçulan yola göre
+(`20_flight_<uçuş>_xfeatlg_ne.npz`). GPS1 = SITL'in GPS'i, GPS2 = GeoAnchor
+(GPS_INPUT, hAcc = σ, daha az uydu). 1 km kuzeye uçulunca GPS1 kapatılıyor
+(SIM_GPS1_ENABLE=0); sonra 3 ayaklı 2 km tarama, RTL, iniş; 15 m/s, 120 m.
+Başarı: bütün görev noktaları ve gerçek eve ≤ 30 m iniş.
+
+Önce hızın nasıl verileceği belirleyici çıktı. Aynı rota (uçuş 03 dizisi):
+
+| GeoAnchor'ın verdiği hız | sonuç | `results/` |
+|---|---|---|
+| kusursuz (SITL'in gerçek hızı) | başarılı, eve 13 m; oynatılan hata 300 m'yi aşsa da EKF hatası ≤ 56 m | `sitl_03_kusursuz_hiz/` |
+| hiç (yatay hız yok sayılıyor) | GPS kesildikten 3 sn sonra EKF failsafe, olduğu yere indi (eve 984 m) | `sitl_03_03_hizsiz.json` |
+| gürültülü, her 0,5 sn bağımsız (σ = %5·|v|) | ilk köşede "GPS Glitch or Compass error", yönelim sıfırlandı, failsafe (eve 2141 m) | `sitl_03_03_hizbeyaz.json` |
+| gürültülü, zamanla ilişkili (σ = %5·|v|, AR(1) τ 20 sn) | aşağıda | |
+
+Kusursuz hız iyimser: EKF tutarsız konumları reddedip hatasız hızla ilerliyor ve
+GeoAnchor'ın sıçramalarını gizliyor. Hızsız ve beyaz gürültülü hız iki yönden
+kötümser. Son satır odometri hızına en yakın model: odometri kayması yolun
+~%4'ü (03: 2,8 km / 74 km) ve hatası yavaş değişen ölçek/yön sapması. Asıl
+sonuçlar bu modelle:
+
+| rota (oynatılan dizi) | uçulan pencerede oynatılan hata medyan / p95 | görev | eve iniş | kesinti sonrası EKF hatası medyan / p95 / max |
+|---|---|---|---|---|
+| uçuş 03, %30'dan | 10 / 306 m | 7/7 | **12,5 m** | 17,9 / 36,9 / 60,2 m |
+| uçuş 09, %30'dan | 9 / 333 m | 7/7 | **17,2 m** | 17,1 / 99,8 / 111,3 m |
+| uçuş 09, %20'den | 11 / 29 m | 1/7 | EKF failsafe, 1379 m | 10,5 / 33,2 / 57,2 m |
+| GeoAnchor yok | — | 1/7 | EKF failsafe, 1018 m | — |
+
+GeoAnchor yokken otopilot GPS kesildikten 8 sn sonra failsafe'e geçip olduğu
+yere iniyor. GeoAnchor'la iki rotada 9,5 km GPS'siz görev tamamlanıp eve 12-17 m
+yakına iniliyor. 2.5'in kontrolü (3 rotanın en az 2'sinde eve ≤ 30 m) bu haliyle
+tutuyor, ama dürüst okuma şu:
+
+- Üçüncü rotada GeoAnchor hatası sakindi (doğuya sabit ~26 m, σ 18 m). Failsafe'i
+  konum değil hız tetikledi: 212. sn'de "GPS Glitch or Compass error", 216'da acil
+  yönelim sıfırlaması, 228'de "EKF variance". Aynı hız modeli diğer iki rotada
+  sorun çıkarmadı; yani sonuç rastlantıya ve hız kalitesine duyarlı.
+- Her rota bir kez koşuldu (tek tohum). "3'te 2" bir oran değil, bir gözlem.
+- Simüle IMU neredeyse kusursuz; gerçek IMU ile EKF'nin sıçramaları reddetme payı
+  daha dar olur.
+- Zayıf rotada sağlık bayrağının otopilotu failsafe'e geçirmesi (2.5'in ikinci
+  koşulu) henüz bağlanmadı; burada failsafe'i EKF'nin kendisi verdi.
+
+Sıradaki: (1) hızı gerçek odometri adımlarından üret (npz'de `odo_dn/de` var,
+yerdeki karşılığıyla farkı hız hatasının ölçülmüş dizisi); (2) her rotayı 5 tohumla
+koş; (3) sağlık bayrağı → GPS_INPUT fix_type 0 ya da hAcc büyütme ile otopilota
+bildirilsin, failsafe davranışı ölçülsün.

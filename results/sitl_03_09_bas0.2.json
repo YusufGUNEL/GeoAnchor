@@ -1,0 +1,181 @@
+{
+  "kaynak": "09",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "09",
+    "bas_orani": 0.2,
+    "hiz_oran": 0.05,
+    "yol_km": 61.87070541229984,
+    "hata_medyan_m": 11.566303061780175,
+    "hata_p95_m": 79.37501404665825,
+    "esleme_orani": 0.7699836867862969
+  },
+  "ekf_hazir_sn": 40.76375150680542,
+  "gps_kesildi_sn": 105.37165093421936,
+  "ulasilan": [
+    1
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1379.4200702008802,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 10.481554395221117,
+  "kesinti_sonrasi_ekf_hata_p95_m": 33.198384347492976,
+  "kesinti_sonrasi_ekf_hata_max_m": 57.23061035847287,
+  "kesinti_sonrasi_yol_km": 1.2383324727888125,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      228,
+      9
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      168,
+      "EKF3 lane switch 1"
+    ],
+    [
+      168,
+      "EKF primary changed:1"
+    ],
+    [
+      168,
+      "EKF3 lane switch 0"
+    ],
+    [
+      168,
+      "EKF primary changed:0"
+    ],
+    [
+      178,
+      "EKF3 lane switch 1"
+    ],
+    [
+      178,
+      "EKF primary changed:1"
+    ],
+    [
+      180,
+      "EKF3 lane switch 0"
+    ],
+    [
+      180,
+      "EKF primary changed:0"
+    ],
+    [
+      200,
+      "EKF3 lane switch 1"
+    ],
+    [
+      200,
+      "EKF primary changed:1"
+    ],
+    [
+      200,
+      "EKF3 lane switch 0"
+    ],
+    [
+      200,
+      "EKF primary changed:0"
+    ],
+    [
+      212,
+      "EKF3 lane switch 1"
+    ],
+    [
+      212,
+      "EKF primary changed:1"
+    ],
+    [
+      212,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      213,
+      "EKF3 lane switch 0"
+    ],
+    [
+      213,
+      "EKF primary changed:0"
+    ],
+    [
+      216,
+      "EKF3 IMU0 emergency yaw reset"
+    ],
+    [
+      216,
+      "EKF3 IMU1 emergency yaw reset"
+    ],
+    [
+      228,
+      "EKF variance"
+    ],
+    [
+      228,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      228,
+      "EKF3 lane switch 1"
+    ],
+    [
+      228,
+      "EKF primary changed:1"
+    ],
+    [
+      228,
+      "EKF3 IMU1 yaw aligned using GPS"
+    ],
+    [
+      228,
+      "EKF3 IMU0 yaw aligned using GPS"
+    ],
+    [
+      229,
+      "EKF Failsafe Cleared"
+    ],
+    [
+      234,
+      "EKF3 lane switch 0"
+    ],
+    [
+      234,
+      "EKF primary changed:0"
+    ],
+    [
+      237,
+      "EKF Failsafe"
+    ],
+    [
+      248,
+      "EKF Failsafe Cleared"
+    ],
+    [
+      278,
+      "Glitch cleared"
+    ],
+    [
+      327,
+      "SIM Hit ground at 0.509079 m/s"
+    ],
+    [
+      329,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}

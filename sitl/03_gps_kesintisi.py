@@ -62,13 +62,20 @@ def hata_dizisi(fid: str, bas_orani: float = 0.3):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kaynak", default="03", help="03, 09 (uçuş hata dizisi) ya da yok")
+    ap.add_argument("--bas", type=float, default=0.3,
+                    help="hata dizisinin başladığı kare oranı (0,3 = uçuşun %%30'u)")
+    ap.add_argument("--hiz-oran", type=float, default=0.05,
+                    help="gönderilen hıza 1σ = oran·|v| gürültü (odometri hızı); 0 = kusursuz hız")
     a = ap.parse_args()
+    ad = a.kaynak if a.bas == 0.3 or a.kaynak == "yok" else f"{a.kaynak}_bas{a.bas:g}"
+    if a.hiz_oran != 0.05 and a.kaynak != "yok":
+        ad += f"_hiz{a.hiz_oran:g}"
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
     hata_fn, oynatma = None, None
     if not yok:
-        dist, ene, sig, meas = hata_dizisi(a.kaynak)
+        dist, ene, sig, meas = hata_dizisi(a.kaynak, a.bas)
 
         def hata_fn(t, yol_m):
             i = min(int(np.searchsorted(dist, yol_m)), len(dist) - 1)
@@ -76,7 +83,7 @@ def main():
             if not np.isfinite(dn):
                 return (0.0, 0.0, 50.0, True)
             return (float(dn), float(de), float(max(sig[i], 1.0)), False)
-        oynatma = {"ucus": a.kaynak, "yol_km": float(dist[-1] / 1000),
+        oynatma = {"ucus": a.kaynak, "bas_orani": a.bas, "hiz_oran": a.hiz_oran, "yol_km": float(dist[-1] / 1000),
                    "hata_medyan_m": float(np.nanmedian(np.hypot(*ene.T))),
                    "hata_p95_m": float(np.nanpercentile(np.hypot(*ene.T), 95)),
                    "esleme_orani": float(np.mean(meas))}
@@ -88,7 +95,8 @@ def main():
     msgs = []
     try:
         if not yok:
-            src = KonumKaynagi("gps_input", gecikme_s=0.2, hata_fn=hata_fn, gps_id=1, uydu=6)
+            src = KonumKaynagi("gps_input", gecikme_s=0.2, hata_fn=hata_fn, gps_id=1, uydu=6,
+                               hiz_oran=a.hiz_oran)
         out["ekf_hazir_sn"] = s.wait_ekf_ok(timeout=120)
         wps = [offset_latlon(HOME[0], HOME[1], n, e) + (ALT,) for n, e in ROTA]
         s.upload_mission(wps)
@@ -142,7 +150,7 @@ def main():
                                                 for i in range(1, len(A)) if A[i, 5]) / 1000),
             "mod_gecmisi": mode_log, "statustext": msgs[-40:],
             "basarili": bool(landed and len(reached) >= len(wps) and land_d < BASARI_M)})
-        np.savez(ROOT / "results" / f"sitl_03_{a.kaynak}.npz", iz=A, ekf_hata=e)
+        np.savez(ROOT / "results" / f"sitl_03_{ad}.npz", iz=A, ekf_hata=e)
     finally:
         if src is not None:
             src.close()
@@ -150,7 +158,7 @@ def main():
     print(json.dumps({k: v for k, v in out.items() if k not in ("statustext", "parametre",
                                                                   "mod_gecmisi")},
                      ensure_ascii=False, indent=1))
-    (ROOT / "results" / f"sitl_03_{a.kaynak}.json").write_text(
+    (ROOT / "results" / f"sitl_03_{ad}.json").write_text(
         json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
 

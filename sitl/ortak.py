@@ -197,7 +197,8 @@ class KonumKaynagi:
     def __init__(self, yol: str, hz: float = 10.0, gecikme_s: float = 0.2,
                  sigma_m: float = 0.0, sabit_ofset=(0.0, 0.0), origin=None,
                  hata_fn=None, seed: int = 0, instance: int = 0, olcum_hz: float = 2.0,
-                 gps_id: int = 0, uydu: int = 12):
+                 gps_id: int = 0, uydu: int = 12, hiz_gonder: bool = True,
+                 hiz_oran: float = 0.0, hiz_tau: float = 20.0):
         import threading
         import numpy as np
         self.np = np
@@ -206,6 +207,10 @@ class KonumKaynagi:
         self.sigma, self.ofset, self.origin = sigma_m, sabit_ofset, origin
         self.hata_fn, self.gps_id, self.uydu = hata_fn, gps_id, uydu
         self.yol_m = 0.0
+        self.hiz_gonder = hiz_gonder     # False: GPS_INPUT'ta yatay hız yok sayılır, EKF yalnız konum görür
+        # hiz_oran > 0: hıza 1σ = max(0,5 m/s, oran·|v|) gürültü (odometri hızı), zamanla ilişkili
+        self.hiz_oran, self.hiz_tau = hiz_oran, hiz_tau
+        self._hiz_hata = (0.0, 0.0, 0.0)
         self.olcum_hz = olcum_hz
         self._hata = (0.0, 0.0, 0.0, False)       # (dn, de, sigma, kesinti)
         self._sonraki_olcum = 0.0
@@ -265,6 +270,16 @@ class KonumKaynagi:
                 sig = self.sigma
                 self._hata = (self.rng.normal(0, sig / np.sqrt(2)),
                               self.rng.normal(0, sig / np.sqrt(2)), sig, False)
+            if self.hiz_oran > 0 and b is not None and a[0] > b[0]:
+                v = dist_m(b[1], b[2], a[1], a[2]) / (a[0] - b[0])
+                sv = max(0.5, self.hiz_oran * v)
+                # AR(1), τ = hiz_tau sn: odometri hız hatası yavaş değişir (ölçek, yön sapması);
+                # her ölçümde bağımsız gürültü IMU ile çelişen sahte ivme üretiyor ve EKF'yi
+                # yönelim sıfırlamasına itiyor (results/sitl_03_03_hizbeyaz.json)
+                r = math.exp(-1.0 / (self.olcum_hz * self.hiz_tau))
+                q = sv * math.sqrt(1 - r * r)
+                self._hiz_hata = (r * self._hiz_hata[0] + self.rng.normal(0, q),
+                                  r * self._hiz_hata[1] + self.rng.normal(0, q), sv)
         hn, he, sig, kesinti = self._hata
         if kesinti:
             self.gonderilen.append((now, float("nan"), float("nan"), sig, True))
@@ -275,17 +290,20 @@ class KonumKaynagi:
         if b is not None and a[0] > b[0]:
             vn = (a[1] - b[1]) * 111_320.0 / (a[0] - b[0])
             ve = (a[2] - b[2]) * 111_320.0 * math.cos(math.radians(a[1])) / (a[0] - b[0])
+        vn, ve = vn + self._hiz_hata[0], ve + self._hiz_hata[1]
         self.gonderilen.append((now, lat, lon, sig, False))
         M = mavutil.mavlink
         if self.yol == "gps_input":
             gps_s = now - GPS_EPOCH + LEAP
             week, tow_ms = int(gps_s // 604800), int((gps_s % 604800) * 1000)
             hacc = max(sig, 0.5)
+            ign = M.GPS_INPUT_IGNORE_FLAG_VEL_VERT
+            if not self.hiz_gonder:
+                ign |= M.GPS_INPUT_IGNORE_FLAG_VEL_HORIZ
             self.m.mav.gps_input_send(
-                int(now * 1e6), self.gps_id,
-                M.GPS_INPUT_IGNORE_FLAG_VEL_VERT | M.GPS_INPUT_IGNORE_FLAG_SPEED_ACCURACY,
+                int(now * 1e6), self.gps_id, ign,
                 tow_ms, week, 3, int(lat * 1e7), int(lon * 1e7), self.alt,
-                1.0, 1.0, vn, ve, 0.0, 0.5, hacc, 2.0, self.uydu)
+                1.0, 1.0, vn, ve, 0.0, max(0.5, self._hiz_hata[2]), hacc, 2.0, self.uydu)
         else:
             on, oe = self.origin
             x = (lat - on) * 111_320.0
