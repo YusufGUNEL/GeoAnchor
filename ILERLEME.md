@@ -1282,3 +1282,47 @@ Başarılı 7 uçuşun 6'sında fark %+3 ile %-23 arası; uçuş 06'da %24 köt�
 tek uçuşta tutmuyor. Başarısız üç uçuşta belirgin iyileşme var, en büyüğü 08
 (648 → 62 m). Uçuş başına süre 2-2,6 kat kısa. Not: LoFTR satırı daha önceki
 bir koşudan (`results/20_multiflight.json`); aynı kodla yeniden koşu sırada.
+
+## Faz 21 — Sağlık çıktısı: bildirilen belirsizliğin kalibrasyonu (2026-11-29)
+
+Otopilot konumu ne kadar güveneceğini bilmeden alırsa ya hep kabul eder ya hep
+reddeder. `src/health.py` her karede bir sigma (m) ve "güvenilir" bayrağı
+üretiyor:
+
+    sigma = sqrt((a * sigma_pf)^2 + b^2 + (c * d)^2)
+
+`sigma_pf` süzgeç kovaryansının büyük ekseni; `d` son kabul edilen eşlemeden
+bu yana odometriyle katedilen yol (odometri tutmayan karede, süzgecin yaptığı
+gibi son adım tekrar sayılır). Bayrak: sigma > 50 m ya da 10 karedir eşleme
+yok. İkisi de canlıda elde olan büyüklükler.
+
+`20_multiflight` artık kare başına kovaryansı, ölçüm bayrağını ve odometriyi
+kaydediyor. `scripts/42_saglik.py` katsayıları bir uçuşu dışarıda bırakarak
+(kalan 9 uçuşta kapsama ≥ %92 olan en dar sigma) seçiyor ve dışarıdaki uçuşta
+ölçüyor. XFeat+LighterGlue, 10 uçuş (`results/42_saglik.json`,
+`figures/42_saglik.png`):
+
+| uçuş | 01 | 02 | 03 | 04 | 05 | 06 | 08 | 09 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ham süzgeç, 2σ kapsama | 79 | 68 | 91 | 89 | 87 | 62 | 63 | 88 | 40 | 62 |
+| kalibre, 2σ kapsama (LOFO) | 95 | 99 | 98 | 97 | 98 | **67** | 97 | 95 | 99 | **71** |
+| medyan σ (m) | 23 | 107 | 12 | 22 | 26 | 17 | 357 | 13 | 319 | 16 |
+
+Ham süzgeç kendini olduğundan emin gösteriyor (10 uçuşun 8'inde 2σ, hatanın
+%90'ını kapsamıyor). Kalibrasyondan sonra kare bazında kapsama %93,2, uçuş
+ortalaması %91,6; başarısız uçuşlarda (08, 10) sigma kendiliğinden yüzlerce
+metreye çıkıyor. Bayrak, hatası 50 m'yi aşan karelerin %93,9'unu yakalıyor,
+hatası 20 m altındaki karelerin %7,5'ini boşuna işaretliyor. Tüm uçuşlarla
+seçilen katsayılar a = 1, b = 2 m, c = 0,75.
+
+Yol haritasının kontrolü ("10 uçuşta 2σ hatanın en az %90'ını kapsıyor")
+toplamda tutuyor, uçuş bazında 06 ve 11'de tutmuyor.
+
+**Uçuş 06'nın kuyruğu.** Kapsanmayan karelerin çoğu 103-125 arasında: süzgeç
+843 iç noktalı güçlü bir eşlemeyle 354 m ötede. Bu karelerde, kayıtlı gerçek
+konumdaki uydu kırpmasıyla doğrudan eşleme yapıldığında hiç iç nokta çıkmıyor
+(kare 95-125; kare 60 ve 200'de aynı deneme 196 ve 759 iç nokta veriyor). Gözle
+de drone karesi (tarla) ile kayıtlı konumdaki harita (yoğun köy) uyuşmuyor. Yani
+bu kesitte büyük ihtimalle hatalı olan sistem değil, veri kümesinin konum
+kaydı. Doğrulanmadı; karelerin hiçbiri sonuçtan çıkarılmadı. Uçuş 11'de
+kapsanmayan ölçülmüş karelerin medyan hatası 33 m; orada sigma biraz dar.

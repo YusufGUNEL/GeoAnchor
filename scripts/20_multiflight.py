@@ -148,7 +148,7 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
             "basari_20m": float((e <= 20).mean() * len(e) / flight.n_frames),
             "loftr": float(nl.mean())})
     np.savez(ROOT / "results" / f"20_flight_{fid}{TAG_SUFFIX}.npz", err=err, n_loftr=nl,
-             cov=cov, measured=meas, inliers=inl, t_s=d["t_s"].values,
+             cov=cov, measured=meas, inliers=inl, t_s=d["t_s"].values, odo_dn=dn, odo_de=de,
              vo_err=vo_err, dist=d["cum_dist_m"].values)
     rec["sure_dk"] = float((time.time() - t0) / 60)
     sat.close()
