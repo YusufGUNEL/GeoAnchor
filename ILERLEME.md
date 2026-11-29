@@ -1280,8 +1280,12 @@ küresel arama da 8 × 85 ms'de bitiyor.
 Başarılı 7 uçuşun 6'sında fark %+3 ile %-23 arası; uçuş 06'da %24 kötü
 (15,1 → 18,7 m), yani yol haritasının "her uçuşta en fazla %15 kötü" koşulu
 tek uçuşta tutmuyor. Başarısız üç uçuşta belirgin iyileşme var, en büyüğü 08
-(648 → 62 m). Uçuş başına süre 2-2,6 kat kısa. Not: LoFTR satırı daha önceki
-bir koşudan (`results/20_multiflight.json`); aynı kodla yeniden koşu sırada.
+(648 → 62 m). Uçuş başına süre 2-2,6 kat kısa. LoFTR satırı daha önceki
+bir koşudan (`results/20_multiflight.json`). Aynı kodla yeniden koşuldu
+(`results/20_multiflight_loftr_cov.json`): başarılı uçuşlarda 21,4 / 8,2 /
+16,1 / 18,1 / 15,2 / 15,1 / 24,7 m. Sonuç değişmiyor: 06 %23 kötü, kalan altısı
+%-24 ile %+5 arası, uçuş başına süre medyanda 2,3 kat kısa. Faz 21'in sağlık
+kalibrasyonu LoFTR verisinde de aynı çıkıyor (kare bazında %93,7).
 
 ## Faz 21 — Sağlık çıktısı: bildirilen belirsizliğin kalibrasyonu (2026-11-29)
 
