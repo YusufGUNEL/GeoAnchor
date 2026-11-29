@@ -669,6 +669,67 @@ sensor or more frequent anchors.
 
 ---
 
+## Running live: raw frame in, position and confidence out
+
+Everything above was measured by batch scripts that read cached, preprocessed
+frames. `src/live.py` is the same system behind a single call, with no cache:
+
+```python
+live = LiveLocalizer(sat, tile_lat, tile_lon, tile_emb, attitude_model,
+                     drone_gsd, lat0, lon0)            # matcher="xfeat-lg" by default
+out = live.push(frame_bgr, {"yaw": .., "pitch": .., "roll": .., "height": ..}, t)
+out["lat"], out["lon"], out["cov"]                     # 2x2 covariance, metres
+out["saglik"]["sigma_m"], out["saglik"]["guvenilir"]   # reported sigma, reliable flag
+```
+
+North-up rotation, visual odometry, the DINOv2 descriptor, satellite matching
+and the particle filter all run inside. Matching runs on its own thread at its
+own pace; odometry publishes a position on every frame, and a match result is
+applied at the frame it belongs to (`src/realtime.py`). Replaying flight 03
+through `push` in synchronous mode reproduces the batch result exactly
+(6.21 m median, 14.54 m p90).
+
+**A faster matcher.** LoFTR takes 320–385 ms per call. Four alternatives were
+compared on the same frames of six flights at the true position, plus a new
+check: the same frame matched against a satellite crop 800 m away, where any
+match is false (`results/25_matcher_bakeoff_hizli.json`):
+
+| matcher | ms | VRAM | false matches 800 m away |
+|---|---|---|---|
+| LoFTR | 320–385 | 1411 MB | 0% |
+| XFeat (mutual NN) | 43–51 | 152 MB | 0% |
+| **XFeat + LighterGlue** | **76–94** | **490 MB** | **0%** |
+| SuperPoint + LightGlue | 194–232 | 876 MB | 0% |
+| DISK + LightGlue | 585–660 | 2654 MB | 0% |
+
+XFeat + LighterGlue holds as many frames as LoFTR or more on five of the six
+flights and is now the default.
+
+**Latency.** Frames replayed at 2 Hz from raw JPEG on the laptop above. The
+dataset's frames are ~95 m apart, so a 2 Hz replay compresses time ~14×: the
+matcher gets 14× less time per metre than a real 2 Hz camera would give it.
+
+| | position latency median / p95 | frames matched | median | p90 |
+|---|---|---|---|---|
+| LoFTR | 160 / 236 ms | 71% | 9.07 m | 86.88 m |
+| XFeat + LighterGlue | 87 / 134 ms | 98% | 7.15 m | 19.35 m |
+
+Over the ten flights the faster matcher gives the same accuracy on six of the
+seven successful ones and is clearly better on the failing ones (flight 08:
+637 m → 62 m median); flight 06 is 16% worse once its corrupted ground-truth
+segment is excluded (see limitations).
+
+**Knowing how wrong it is.** The particle filter alone is overconfident: its
+own 2σ covers the true error on fewer than 90% of frames in nine of ten
+flights. `src/health.py` reports
+σ = √((σ_pf)² + b² + (c_vo·d_vo)² + (c_dr·d_dr)²), where d_vo and d_dr are the
+distances flown since the last accepted match on odometry and on dead reckoning.
+Coefficients are chosen leaving one flight out (`scripts/42_saglik.py`); on the
+held-out flights 2σ covers **94.8%** of frames, and the unreliable flag catches
+94.8% of frames whose error exceeds 50 m.
+
+---
+
 ## Honest limitations
 
 Written down first, so nothing here is oversold.
@@ -678,10 +739,9 @@ Written down first, so nothing here is oversold.
   There the filter coasts on odometry and degrades to a maximum of 338 m
   before re-anchoring. This is real and visible as red dots in the figure — it
   is not smoothed away.
-- **Processed offline**, not on the aircraft in flight. Throughput is 866 ms
-  per frame on a laptop RTX 3050 Ti; frames arrive every 7 s in this dataset,
-  so it is comfortably real-time *for this flight*, but it has not been run on
-  embedded hardware.
+- **Not flown.** The live path (`src/live.py`) runs from raw JPEG at 2 Hz on a
+  laptop RTX 3050 Ti, but only on replayed recordings. It has not been run on
+  embedded hardware, and its output has not yet been fed to an autopilot.
 - **Attitude and altitude are assumed available** from the IMU and a
   barometric/radar altimeter. Neither depends on GNSS, and this matches the
   pose-prior protocol used by the AnyVisLoc benchmark — but it is an
@@ -711,6 +771,14 @@ Written down first, so nothing here is oversold.
   basemap even at the known true position. That is a data property, but it is
   also a real operational limit — the system cannot be deployed on a route
   without first checking that the map and the sensor agree there.
+- **The reference itself has errors in places.** In flight 06, frames 92–183,
+  the dataset's GPS track is displaced by ~360 m: the track jumps 1884 m and
+  1387 m between consecutive frames on the way in and 377 m on the way out,
+  the timestamp runs backwards, and the satellite map at the recorded position
+  matches none of those 92 frames (it matches 10–12 of every 12 frames
+  elsewhere). The system's error is a constant ~355 m over exactly that span.
+  All tables keep these frames; excluding them, flight 06's median is 11.0 m
+  (LoFTR) and 12.9 m (XFeat + LighterGlue).
 - **Flight 07 was excluded outright**: its metadata contains no attitude or
   heading columns, which this system requires. The loader rejects it with an
   explicit error rather than silently producing wrong numbers.
@@ -764,6 +832,14 @@ python scripts/23_difficulty_figure.py
 python scripts/22_summary.py
 python scripts/10_demo_video.py       # demo video
 
+# live path (src/live.py): matcher bake-off, 2 Hz replay, health calibration
+python scripts/25_matcher_bakeoff.py --matchers "loftr xfeat xfeat-lg lg-superpoint lg-disk" --tag hizli
+python scripts/41_gercek_zaman.py --hz 2 --matcher xfeat-lg
+python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_cov
+python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m2 --esleme-araligi 2
+python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-araligi 4
+python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
+
 # manuscript: English figures at IEEE column width, then the arXiv tarball
 python scripts/30_paper_figures.py
 python scripts/31_arxiv_bundle.py
@@ -798,7 +874,10 @@ src/geo.py              geo-referencing, windowed GeoTIFF access, metric crops
 src/flight.py           flight sequence loading
 src/features.py         DINOv2 global descriptors (CLS + GeM)
 src/tiles.py            satellite tile grid and descriptor database
-src/matching.py         LoFTR wrapper + RANSAC similarity
+src/matching.py         LoFTR, XFeat(+LighterGlue), LightGlue, RoMa behind one interface
+src/live.py             LiveLocalizer: raw frame + attitude in, position + covariance + health out
+src/realtime.py         matching on its own thread, odometry-propagated live filter
+src/health.py           calibrated sigma and the unreliable flag
 src/geometry.py         attitude-induced offset model, boresight calibration
 src/localize.py         single-frame localization (retrieval → verify → correct)
 src/odometry.py         visual odometry between consecutive frames

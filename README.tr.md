@@ -657,6 +657,67 @@ gerekiyorsa değmez ve dürüst cevap farklı bir sensör ya da daha sık çapad
 
 ---
 
+## Canlı çalıştırma: ham kare girer, konum ve güven çıkar
+
+Yukarıdaki her şey önbelleğe alınmış, önceden işlenmiş kareleri okuyan toplu
+betiklerle ölçüldü. `src/live.py` aynı sistemi tek bir çağrının arkasına,
+önbelleksiz koyuyor:
+
+```python
+live = LiveLocalizer(sat, tile_lat, tile_lon, tile_emb, attitude_model,
+                     drone_gsd, lat0, lon0)            # varsayılan matcher="xfeat-lg"
+out = live.push(frame_bgr, {"yaw": .., "pitch": .., "roll": .., "height": ..}, t)
+out["lat"], out["lon"], out["cov"]                     # 2x2 kovaryans, metre
+out["saglik"]["sigma_m"], out["saglik"]["guvenilir"]   # bildirilen sigma, güvenilir bayrağı
+```
+
+Kuzey-yukarı çevirme, görsel odometri, DINOv2 tanımlayıcısı, uydu eşlemesi ve
+parçacık süzgeci içeride çalışıyor. Eşleme kendi iş parçacığında, kendi
+hızında; odometri her karede konum yayınlıyor ve eşleme sonucu ait olduğu
+karede süzgece giriyor (`src/realtime.py`). Uçuş 03, `push` üzerinden senkron
+modda oynatıldığında toplu sonucu birebir veriyor (medyan 6,21 m, %90 14,54 m).
+
+**Daha hızlı bir eşleştirici.** LoFTR çağrı başına 320–385 ms sürüyor. Dört
+alternatif altı uçuşun aynı karelerinde, gerçek konumda karşılaştırıldı; bir de
+yeni bir kontrol eklendi: aynı kare 800 m ötedeki bir uydu kırpmasıyla
+eşleniyor, orada bulunan her eşleşme yanlış (`results/25_matcher_bakeoff_hizli.json`):
+
+| eşleştirici | ms | VRAM | 800 m ötede yanlış eşleşme |
+|---|---|---|---|
+| LoFTR | 320–385 | 1411 MB | %0 |
+| XFeat (karşılıklı en yakın komşu) | 43–51 | 152 MB | %0 |
+| **XFeat + LighterGlue** | **76–94** | **490 MB** | **%0** |
+| SuperPoint + LightGlue | 194–232 | 876 MB | %0 |
+| DISK + LightGlue | 585–660 | 2654 MB | %0 |
+
+XFeat + LighterGlue altı uçuşun beşinde LoFTR kadar ya da daha çok kare
+tutuyor; artık varsayılan bu.
+
+**Gecikme.** Kareler ham JPEG'den, yukarıdaki dizüstünde 2 Hz'de oynatıldı.
+Veri kümesinde kareler ~95 m arayla çekildiği için 2 Hz oynatma zamanı ~14 kat
+sıkıştırıyor: eşleştiriciye metre başına, gerçek bir 2 Hz kameranın vereceğinden
+14 kat az süre kalıyor.
+
+| | konum gecikmesi medyan / p95 | eşlenen kare | medyan | %90 |
+|---|---|---|---|---|
+| LoFTR | 160 / 236 ms | %71 | 9,07 m | 86,88 m |
+| XFeat + LighterGlue | 87 / 134 ms | %98 | 7,15 m | 19,35 m |
+
+On uçuşta hızlı eşleştirici, başarılı yedi uçuşun altısında aynı doğruluğu
+veriyor, başarısız uçuşlarda ise belirgin biçimde iyi (uçuş 08: medyan 637 m →
+62 m). Uçuş 06, bozuk gerçek konum kesimi çıkarıldığında %16 kötü (bkz. sınırlar).
+
+**Ne kadar yanıldığını bilmek.** Parçacık süzgeci tek başına kendinden fazla
+emin: kendi 2σ'sı on uçuşun dokuzunda gerçek hatayı karelerin %90'ından azında
+kapsıyor. `src/health.py`
+σ = √((σ_pf)² + b² + (c_vo·d_vo)² + (c_dr·d_dr)²) bildiriyor; d_vo ve d_dr son
+kabul edilen eşlemeden bu yana odometriyle ve ölü hesapla katedilen yol.
+Katsayılar bir uçuş dışarıda bırakılarak seçiliyor (`scripts/42_saglik.py`);
+dışarıda kalan uçuşlarda 2σ karelerin **%94,8**'ini kapsıyor, güvenilmez
+bayrağı da hatası 50 m'yi aşan karelerin %94,8'ini yakalıyor.
+
+---
+
 ## Dürüst sınırlar
 
 Hiçbir şey abartılmasın diye önce bunlar yazıldı.
@@ -665,9 +726,9 @@ Hiçbir şey abartılmasın diye önce bunlar yazıldı.
   en uzunu 21 kare ≈ 2 km uçuş) sıfır iç nokta çıktı. Orada süzgeç odometriyle
   devam ediyor ve yeniden çapa atana kadar en fazla 338 m'ye kadar bozuluyor.
   Bu gerçek ve şekilde kırmızı noktalarla görünüyor — üstü örtülmedi.
-- **Çevrimdışı işleniyor**, uçuş sırasında uçakta değil. Dizüstü RTX 3050 Ti'de
-  kare başına 866 ms; bu veri kümesinde kareler 7 saniyede bir geliyor, yani
-  *bu uçuş için* rahatça gerçek zamanlı — ama gömülü donanımda denenmedi.
+- **Uçurulmadı.** Canlı yol (`src/live.py`) dizüstü RTX 3050 Ti'de ham JPEG'den
+  2 Hz'de çalışıyor, ama yalnızca kayıtların yeniden oynatılmasında. Gömülü
+  donanımda denenmedi, çıktısı henüz bir otopilota verilmedi.
 - **Duruş ve irtifa mevcut varsayılıyor** (ataletsel ölçüm birimi ve
   barometre/altimetre). İkisi de uyduya bağlı değil ve bu, AnyVisLoc kıyas
   kümesinin kullandığı protokolle aynı — ama yine de bir varsayım, üstelik
@@ -694,6 +755,13 @@ Hiçbir şey abartılmasın diye önce bunlar yazıldı.
   neredeyse hiç eşleşmiyor. Bu verinin özelliği ama aynı zamanda gerçek bir
   harekât sınırı — haritanın ve sensörün o rotada uyuştuğu doğrulanmadan
   sistem konuşlandırılamaz.
+- **Referansın kendisi de yer yer hatalı.** Uçuş 06'nın 92–183. karelerinde
+  veri kümesinin GPS izi ~360 m kaymış: iz girişte ardışık karelerde 1884 m ve
+  1387 m, çıkışta 377 m sıçrıyor, zaman damgası geri gidiyor ve kayıtlı
+  konumdaki uydu haritası bu 92 karenin hiçbiriyle eşleşmiyor (başka yerlerde
+  her 12 karenin 10–12'siyle eşleşiyor). Sistemin hatası tam bu aralıkta sabit
+  ~355 m. Bütün tablolar bu kareleri içeriyor; çıkarıldığında uçuş 06'nın
+  medyanı 11,0 m (LoFTR) ve 12,9 m (XFeat + LighterGlue).
 - **Uçuş 07 tamamen dışlandı**: üstverisinde duruş ve yönelim sütunları yok,
   bu sistem ise onlara ihtiyaç duyuyor. Yükleyici sessizce yanlış sayı üretmek
   yerine açık bir hatayla reddediyor.
@@ -747,6 +815,14 @@ python scripts/23_difficulty_figure.py
 python scripts/22_summary.py
 python scripts/10_demo_video.py       # gösterim videosu
 
+# canlı yol (src/live.py): eşleştirici kıyaslaması, 2 Hz oynatma, sağlık kalibrasyonu
+python scripts/25_matcher_bakeoff.py --matchers "loftr xfeat xfeat-lg lg-superpoint lg-disk" --tag hizli
+python scripts/41_gercek_zaman.py --hz 2 --matcher xfeat-lg
+python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_cov
+python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m2 --esleme-araligi 2
+python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-araligi 4
+python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
+
 # makale: IEEE sütun ölçüsünde İngilizce şekiller, ardından arXiv paketi
 python scripts/30_paper_figures.py
 python scripts/31_arxiv_bundle.py
@@ -781,7 +857,10 @@ src/geo.py              coğrafi referans, pencereli GeoTIFF erişimi, metrik k�
 src/flight.py           uçuş dizisi yükleme
 src/features.py         DINOv2 küresel tanımlayıcıları (CLS + GeM)
 src/tiles.py            uydu karo ızgarası ve tanımlayıcı veritabanı
-src/matching.py         LoFTR sarmalayıcı + RANSAC benzerlik
+src/matching.py         LoFTR, XFeat(+LighterGlue), LightGlue, RoMa tek arayüzde
+src/live.py             LiveLocalizer: ham kare + duruş girer, konum + kovaryans + sağlık çıkar
+src/realtime.py         eşleme kendi iş parçacığında, canlı süzgeç odometriyle ilerliyor
+src/health.py           kalibre sigma ve güvenilmez bayrağı
 src/geometry.py         duruş kaynaklı kayma modeli, montaj kalibrasyonu
 src/localize.py         tek kare konumlandırma (getirme → doğrula → düzelt)
 src/odometry.py         ardışık kareler arası görsel odometri

@@ -1312,7 +1312,7 @@ kaydediyor. `scripts/42_saglik.py` katsayıları bir uçuşu dışarıda bıraka
 | kalibre, 2σ kapsama (LOFO) | 95 | 99 | 98 | 97 | 98 | **67** | 97 | 95 | 99 | **71** |
 | medyan σ (m) | 23 | 107 | 12 | 22 | 26 | 17 | 357 | 13 | 319 | 16 |
 
-Ham süzgeç kendini olduğundan emin gösteriyor (10 uçuşun 8'inde 2σ, hatanın
+Ham süzgeç kendini olduğundan emin gösteriyor (10 uçuşun 9'unda 2σ, hatanın
 %90'ını kapsamıyor). Kalibrasyondan sonra kare bazında kapsama %93,2, uçuş
 ortalaması %91,6; başarısız uçuşlarda (08, 10) sigma kendiliğinden yüzlerce
 metreye çıkıyor. Bayrak, hatası 50 m'yi aşan karelerin %93,9'unu yakalıyor,
