@@ -1440,3 +1440,31 @@ Karma veride `c_vo` her dışarıda-bırakma katında 0,2 çıkıyor (senkronda
 b = 16 m, c_vo = 0,2, c_dr = 1,5. Bedeli taban sigmanın 16 m olması ve 20 m
 altındaki karelerin %15'inin boşuna işaretlenmesi. Uçuş bazında 06 (%73) ve
 11 (%88) hâlâ %90'ın altında.
+
+## Faz 25 — Uçuş öncesi uygunluk: haritadan eşleme tahmini (2026-11-29)
+
+Yol haritası 3.1: eşleme oranı uçuş verisi olmadan, yalnızca harita ve rotadan
+tahmin edilebilir mi? `scripts/44_uygunluk.py`: rota üzerindeki her noktada
+400 m'lik uydu kırpmasından doku öznitelikleri (Sobel, Laplace, kenar, köşe,
+entropi, düz alan oranı, bitki örtüsü oranı). Hedef yalnızca değerlendirme
+için gerçek karelerden: kare, gerçek konumdaki kırpmayla XFeat+LighterGlue ile
+eşlenince ≥ 40 iç nokta. 25 karelik kesimler, 10 uçuş, 263 kesim; ridge
+regresyon, bir uçuş dışarıda (`results/44_uygunluk.json`,
+`figures/44_uygunluk.png`).
+
+- Kesim bazında Spearman ρ = **0,47** (kontrol ≥ 0,6, **tutmuyor**).
+- Uçuş bazında ρ = 0,71: 08'i %53 tahmin ediyor (ölçülen %53), 03 ve 04'ü
+  %90-94 (ölçülen %99).
+- "Riskli" demesi güvenilir, ama az şey yakalıyor: tahmin < 0,4 olan 15
+  kesimin %93'ü gerçekten kötü (ölçülen < 0,5), fakat kötü kesimlerin yalnızca
+  %23'ü bunlar.
+
+Tek öznitelikler ters yönde: doku arttıkça eşleme kötüleşiyor (Laplace
+ρ = −0,43, köşe −0,37, bitki örtüsü −0,33). Bol ince doku tarla ve bitki
+örtüsünden geliyor, onlar da mevsimle değişiyor. Haritanın DINOv2 gömmeleri
+(PCA 4-32 bileşen, tek başına ya da el özniteliklerle) de denendi; 24 ayarın en
+iyisi ρ = 0,50, yani anlamlı bir kazanç yok. Kalan belirsizliğin büyük kısmı
+muhtemelen harita ile uçuş arasındaki zaman/mevsim farkı ve bu haritanın
+kendisinden okunamıyor. Harita çekim tarihi ile planlanan uçuş tarihi
+arasındaki farkı bir öznitelik olarak eklemek mantıklı ama bu veri kümesinde
+haritaların tarihi yok `[doğrulanmadı]`.
