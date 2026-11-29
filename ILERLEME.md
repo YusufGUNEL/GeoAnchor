@@ -1468,3 +1468,42 @@ muhtemelen harita ile uçuş arasındaki zaman/mevsim farkı ve bu haritanın
 kendisinden okunamıyor. Harita çekim tarihi ile planlanan uçuş tarihi
 arasındaki farkı bir öznitelik olarak eklemek mantıklı ama bu veri kümesinde
 haritaların tarihi yok `[doğrulanmadı]`.
+
+## Faz 26 — Veri kümesinde konum kaydı hatası (uçuş 06) ve Aşama 1'in kapanışı (2026-11-29)
+
+Faz 21'de uçuş 06'nın kare 95-125'inde şüphelenilen durum kanıtlandı. Gerçek
+konum (veri kümesinin GPS kaydı) **kare 92-183 arasında ~360 m kaymış**:
+
+- Kayıtta üç sıçrama var: kare 92'de 1884 m, kare 98'de 1387 m, kare 184'te
+  377 m (adım normalde ~60 m). Kare 92'de zaman damgası +356 sn'den −1854 sn'ye
+  geri atlıyor. Odometri aynı karelerde normal 40-90 m'lik adımlar görüyor.
+- Kayıtlı konumdaki uydu kırpması kare 92-183'te karelerle **hiç** eşleşmiyor
+  (84/84 karede 0 iç nokta); bu aralığın dışında 12 karenin 10-12'sinde
+  eşleşiyor (`results/44_uygunluk_06.npz`, 3.1'in hedef verisi).
+- Sistemin hatası tam bu aralıkta sabit ~355 m, dışında 6-15 m; kayıt kare
+  184'te düzelince sistem hatası da 10 m'ye iniyor.
+
+Diğer uçuşlarda iki sıçrama daha var ama kayıt hatası değiller: uçuş 05 kare
+51'de 360 m (kayıtlı konum her iki tarafta da haritayla eşleşiyor; kayıtta
+kare boşluğu var, sistem iki-üç karede toparlanıyor) ve uçuş 11 kare 2'de
+4,9 km (ilk iki kare başka yerden; süzgeç ilk karenin konumuyla başladığı için
+ilk ~10 karede 4,8 km hata). Sonuç tablolarında bütün kareler olduğu gibi
+duruyor; aşağıdaki "hariç" sayıları duyarlılık için.
+
+Uçuş 06, kare 92-183 hariç:
+
+| | medyan (m) | %90 (m) | 2σ kapsama |
+|---|---|---|---|
+| LoFTR, tüm kareler | 15,15 | 362,0 | |
+| LoFTR, hariç | 11,04 | 148,1 | |
+| XFeat+LG, tüm kareler | 18,66 | 372,9 | %70,8 |
+| XFeat+LG, hariç | 12,85 | 195,4 | %91,4 |
+
+**Aşama 1 kapanışı (karar ve gerekçesi):**
+
+- 1.5 bitti: XFeat+LighterGlue başarılı 7 uçuşun 6'sında LoFTR'a eşit ya da
+  daha iyi; 06'da hatalı kesim hariç %16 kötü (koşul %15, sınırda). Eşleştirici
+  4 kat hızlı ve 2 Hz gecikme hedefini (p95 ≤ 200 ms) tutturan tek seçenek;
+  başarısız uçuşlarda büyük kazanç (08: 637 → 62 m).
+- 1.6 bitti: kalibre 2σ 10 uçuşun toplamında %94,8; uçuş bazında 06 hatalı kesim
+  hariç %91,4, %90'ın altında kalan tek uçuş 11 (%88).
