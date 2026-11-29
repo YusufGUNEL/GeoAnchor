@@ -1229,3 +1229,56 @@ ama "hata tabanla aynı" koşulu 2 Hz'de tutmuyor. Kuyruğu süzgeç değil
 küresel aramanın süresi belirliyor; bu 1.5'in (hızlı eşleştirici) konusu.
 2 Hz sıkıştırılmış oynatma en kötü durum: gerçek 2 Hz kamerada kareler ~7 m
 arayla gelir ve dönüşte odometri bu kadar kolay kaçmaz.
+
+## Faz 20 — Hızlı eşleştirici kıyaslaması (2026-11-29)
+
+Önce süreler boş makinede, Dengeli güç modunda yeniden ölçüldü (Faz 19'daki
+sayılar arka planda indirme sürerken alınmıştı). Senkron hat aynı konumları
+buluyor (6,21 m, %90 14,54 m); 2 Hz'de gecikme p95 303 → 236 ms, eşlenen kare
+%52 → %71, %90 hata 167 → 87 m. Faz 19'daki kuyruğun bir kısmı ölçüm
+koşullarından geliyormuş.
+
+`scripts/25_matcher_bakeoff.py` genişletildi: eşleştirici listesi parametre,
+ve yeni bir ölçü, **yanlış yerde tutma**. Aynı kare, gerçek konumdan 800 m
+uzaktaki bir uydu kırpmasıyla eşleniyor (kırpma 400 m, örtüşme yok); ≥ 40 iç
+nokta çıkarsa eşleştirici olmayan bir yeri "bulmuş" sayılıyor. Uçuş başına 24
+kare, gerçek konumda (`results/25_matcher_bakeoff_hizli.json`):
+
+| eşleştirici | ms (medyan) | VRAM | tutma 03 / 01 / 05 / 02 / 08 / 10 | yanlış yerde tutma |
+|---|---|---|---|---|
+| LoFTR | 320-385 | 1411 MB | 100 / 75 / 54 / 42 / 29 / 12 | %0 |
+| XFeat (en yakın komşu) | 43-51 | 152 MB | 100 / 46 / 58 / 42 / 46 / 17 | %0 |
+| **XFeat + LighterGlue** | **76-94** | **490 MB** | **100 / 71 / 71 / 42 / 58 / 29** | **%0** |
+| SuperPoint + LightGlue | 194-232 | 876 MB | 96 / 75 / 58 / 38 / 33 / 25 | %0 |
+| DISK + LightGlue | 585-660 | 2654 MB | 96 / 29 / 33 / 25 / 8 / 0 | %0 |
+
+Hiçbir eşleştirici yanlış yerde 40 iç noktaya ulaşmadı (en yüksek 23,
+XFeat+LighterGlue, uçuş 10). RoMa'nın "fazla eşleme" tuzağı bu hızlı
+eşleştiricilerde bu ölçüyle görülmüyor. XFeat+LighterGlue 4 kat hızlı ve
+tutma oranı 01 dışında her uçuşta LoFTR'a eşit ya da yüksek; seçilen bu.
+
+**Canlı hat (uçuş 03, `41_gercek_zaman --matcher xfeat-lg`):**
+
+| mod | gecikme medyan / p95 (ms) | eşlenen kare | medyan hata | %90 hata |
+|---|---|---|---|---|
+| senkron, LoFTR | 605 / 1996 | %100 | 6,21 m | 14,54 m |
+| senkron, XFeat+LG | 289 / 710 | %100 | 6,43 m | 15,60 m |
+| 2 Hz, LoFTR | 160 / 236 | %71 | 9,07 m | 86,88 m |
+| 2 Hz, XFeat+LG | 87 / 134 | %98 | 7,15 m | 19,35 m |
+
+2 Hz'de gecikme hedefi (p95 ≤ 200 ms) ilk kez tuttu ve hata kuyruğu büyük
+ölçüde kapandı: eşleştirici artık neredeyse her kareye yetişiyor, dönüşteki
+küresel arama da 8 × 85 ms'de bitiyor.
+
+**10 uçuş (`20_multiflight --matcher xfeat-lg`), medyan hata (m):**
+
+| uçuş | 01 | 03 | 04 | 05 | 06 | 09 | 11 | 02 | 08 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| LoFTR | 22,5 | 8,4 | 15,4 | 16,7 | 15,1 | 14,9 | 24,8 | 53,5 | 648 | 127 |
+| XFeat+LG | 20,3 | 8,6 | 14,3 | 15,3 | 18,7 | 11,5 | 23,5 | 27,5 | 62,0 | 98,0 |
+
+Başarılı 7 uçuşun 6'sında fark %+3 ile %-23 arası; uçuş 06'da %24 kötü
+(15,1 → 18,7 m), yani yol haritasının "her uçuşta en fazla %15 kötü" koşulu
+tek uçuşta tutmuyor. Başarısız üç uçuşta belirgin iyileşme var, en büyüğü 08
+(648 → 62 m). Uçuş başına süre 2-2,6 kat kısa. Not: LoFTR satırı daha önceki
+bir koşudan (`results/20_multiflight.json`); aynı kodla yeniden koşu sırada.

@@ -18,3 +18,7 @@ huggingface_hub>=0.24
 pillow>=10.0
 romatch>=0.1.2
 pytest
+
+# Fast matchers (roadmap 1.5). XFeat itself is loaded via torch.hub
+# (verlab/accelerated_features) on first use, no package needed.
+lightglue @ git+https://github.com/cvg/LightGlue.git

@@ -35,7 +35,7 @@ from src import paths  # noqa: E402
 from src.flight import load_flight  # noqa: E402
 from src.geo import SatelliteMap  # noqa: E402
 from src.geometry import AttitudeModel  # noqa: E402
-from src.matching import LoFTRMatcher  # noqa: E402
+from src.matching import LoFTRMatcher, make_matcher  # noqa: E402
 from src.localize import SingleFrameLocalizer  # noqa: E402
 from src.particle_filter import PFConfig  # noqa: E402
 from src.sequential import SequentialLocalizer  # noqa: E402
@@ -56,14 +56,16 @@ def main():
     ap.add_argument("--hz", type=float, default=2.0)
     ap.add_argument("--sync", action="store_true")
     ap.add_argument("--max-frames", type=int, default=None)
+    ap.add_argument("--matcher", default="loftr")
     a = ap.parse_args()
-    tag = "sync" if a.sync else f"{a.hz:g}hz"
+    tag = ("sync" if a.sync else f"{a.hz:g}hz") + ("" if a.matcher == "loftr" else "_" + a.matcher)
 
     flight = load_flight(str(paths.RAW), "03")
     sat = SatelliteMap(flight.satellite_path)
     g = np.load(CACHE / "tilegrid_03.npz")
     te = np.load(CACHE / "tile_emb_448.npy")
-    loc = SingleFrameLocalizer(sat, g["lat"], g["lon"], te, LoFTRMatcher(size=640), ATT)
+    loc = SingleFrameLocalizer(sat, g["lat"], g["lon"], te,
+                               LoFTRMatcher(size=640) if a.matcher == "loftr" else make_matcher(a.matcher), ATT)
     d = flight.df
     seq = SequentialLocalizer(sat, loc, ATT, float(d["lat"].iloc[0]), float(d["lon"].iloc[0]),
                               pf_cfg=PFConfig(n_particles=600), use_online_yaw=True, seed=0)

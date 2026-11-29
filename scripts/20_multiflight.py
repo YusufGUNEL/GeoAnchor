@@ -119,6 +119,9 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
     seq = SequentialLocalizer(sat, loc, att, lat0, lon0, pf_cfg=PFConfig(), seed=0)
     err = np.full(flight.n_frames, np.nan)
     nl = np.zeros(flight.n_frames)
+    cov = np.full((flight.n_frames, 2, 2), np.nan)   # 1.6 saglik kalibrasyonu icin
+    meas = np.zeros(flight.n_frames, bool)
+    inl = np.zeros(flight.n_frames)
     for i in range(flight.n_frames):
         r = d.iloc[i]
         qg = cv2.cvtColor(np.ascontiguousarray(q[i]), cv2.COLOR_RGB2GRAY)
@@ -128,6 +131,8 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
         res = seq.step(qg, qemb[i], float(r.Kappa), float(r.Omega),
                        float(r.height), float(r.Phi1), a, b)
         nl[i] = res.n_loftr
+        cov[i] = seq.pf.covariance()
+        meas[i], inl[i] = res.measured, res.inliers
         if np.isfinite(res.north):
             err[i] = float(np.hypot(res.north - gt_n[i], res.east - gt_e[i]))
 
@@ -143,6 +148,7 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
             "basari_20m": float((e <= 20).mean() * len(e) / flight.n_frames),
             "loftr": float(nl.mean())})
     np.savez(ROOT / "results" / f"20_flight_{fid}{TAG_SUFFIX}.npz", err=err, n_loftr=nl,
+             cov=cov, measured=meas, inliers=inl, t_s=d["t_s"].values,
              vo_err=vo_err, dist=d["cum_dist_m"].values)
     rec["sure_dk"] = float((time.time() - t0) / 60)
     sat.close()
@@ -151,7 +157,8 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--matcher", default="loftr", choices=["loftr","roma"])
+    ap.add_argument("--matcher", default="loftr",
+                    choices=["loftr", "roma", "xfeat", "xfeat-lg", "lg-superpoint", "lg-disk"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--flights", default=None,
                     help="bosluklu liste; verilmezse hazir olanlarin hepsi")
@@ -162,7 +169,7 @@ def main():
              (ROOT / "data" / "ready_flights.txt").read_text().split())
     done = load_done()
     emb = Dinov2Embedder(img_size=448, mode="both")
-    matcher = make_matcher(a.matcher) if a.matcher=="roma" else LoFTRMatcher(size=640)
+    matcher = LoFTRMatcher(size=640) if a.matcher == "loftr" else make_matcher(a.matcher)
     CACHE.mkdir(parents=True, exist_ok=True)
 
     for fid in ready:

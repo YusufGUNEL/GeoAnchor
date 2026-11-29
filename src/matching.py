@@ -133,8 +133,84 @@ class RomaMatcher:
         return kpa.cpu().numpy(), kpb.cpu().numpy(), c
 
 
+class LightGlueMatcher:
+    """Seyrek nokta + LightGlue (cvg/LightGlue). LoFTRMatcher ile ayni sozlesme.
+
+    features: 'superpoint' veya 'disk'. Girdi gri uint8; DISK icin 3 kanala
+    cogaltilir. Noktalar girdi pikselinde doner (yeniden boyutlandirma yok).
+    """
+
+    def __init__(self, features: str = "superpoint", max_kp: int = 2048,
+                 device: str = "cuda"):
+        from lightglue import LightGlue, SuperPoint, DISK
+        ext = {"superpoint": SuperPoint, "disk": DISK}[features]
+        self.extractor = ext(max_num_keypoints=max_kp).eval().to(device)
+        self.lg = LightGlue(features=features).eval().to(device)
+        self.rgb = features == "disk"
+        self.device = device
+
+    def _t(self, img):
+        if self.rgb:
+            im = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB) if img.ndim == 2 else img
+            return torch.from_numpy(im).permute(2, 0, 1).float().to(self.device) / 255.0
+        g = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+        return torch.from_numpy(g)[None].float().to(self.device) / 255.0
+
+    @torch.no_grad()
+    def match(self, img_a: np.ndarray, img_b: np.ndarray):
+        fa = self.extractor.extract(self._t(img_a))
+        fb = self.extractor.extract(self._t(img_b))
+        out = self.lg({"image0": fa, "image1": fb})
+        m = out["matches"][0]
+        if len(m) == 0:
+            z = np.zeros((0, 2), np.float32)
+            return z, z, np.zeros(0, np.float32)
+        pa = fa["keypoints"][0][m[:, 0]].cpu().numpy()
+        pb = fb["keypoints"][0][m[:, 1]].cpu().numpy()
+        cf = out["scores"][0].cpu().numpy()
+        return pa, pb, cf
+
+
+class XFeatMatcher:
+    """XFeat (verlab/accelerated_features, torch.hub). LoFTRMatcher ile ayni sozlesme.
+
+    mode: 'sparse' (karsilikli en yakin komsu) veya 'lighterglue'.
+    """
+
+    def __init__(self, mode: str = "sparse", top_k: int = 4096, device: str = "cuda"):
+        self.model = torch.hub.load("verlab/accelerated_features", "XFeat",
+                                    pretrained=True, top_k=top_k, trust_repo=True)
+        self.mode = mode
+        self.top_k = top_k
+
+    @staticmethod
+    def _rgb(img):
+        return cv2.cvtColor(img, cv2.COLOR_GRAY2RGB) if img.ndim == 2 else img
+
+    @torch.no_grad()
+    def match(self, img_a: np.ndarray, img_b: np.ndarray):
+        a, b = self._rgb(img_a), self._rgb(img_b)
+        if self.mode == "lighterglue":
+            fa = self.model.detectAndCompute(a, top_k=self.top_k)[0]
+            fb = self.model.detectAndCompute(b, top_k=self.top_k)[0]
+            fa["image_size"] = (a.shape[1], a.shape[0])
+            fb["image_size"] = (b.shape[1], b.shape[0])
+            pa, pb, _ = self.model.match_lighterglue(fa, fb)
+        else:
+            pa, pb = self.model.match_xfeat(a, b, top_k=self.top_k)
+        pa, pb = np.asarray(pa, np.float32), np.asarray(pb, np.float32)
+        return pa, pb, np.ones(len(pa), np.float32)
+
+
 def make_matcher(name: str = "loftr", **kw):
-    """Esleyici secimi: 'loftr' (hizli) veya 'roma' (dayanikli)."""
-    if name.lower() == "roma":
+    """Esleyici secimi: loftr, roma, lg-superpoint, lg-disk, xfeat, xfeat-lg."""
+    name = name.lower()
+    if name == "roma":
         return RomaMatcher(**kw)
+    if name.startswith("lg-"):
+        return LightGlueMatcher(features=name[3:], **kw)
+    if name == "xfeat":
+        return XFeatMatcher(mode="sparse", **kw)
+    if name == "xfeat-lg":
+        return XFeatMatcher(mode="lighterglue", **kw)
     return LoFTRMatcher(**kw)
