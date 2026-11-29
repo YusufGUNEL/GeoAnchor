@@ -37,42 +37,50 @@ HEDEF = 0.92
 def load(fid, tag):
     z = np.load(ROOT / "results" / f"20_flight_{fid}_{tag}.npz")
     err, cov, meas = z["err"], z["cov"], z["measured"].astype(bool)
-    step = np.r_[0.0, np.hypot(z["odo_dn"], z["odo_de"])]   # kare i-1 -> i
-    # odometri tutmayan karede süzgeç son geçerli adımla ilerliyor (ölü hesap);
-    # sağlık da aynı varsayımı yapar
+    step = np.r_[np.nan, np.hypot(z["odo_dn"], z["odo_de"])]   # kare i-1 -> i
+    vo_ok = np.isfinite(step)
+    # odometri tutmayan karede süzgeç son geçerli adımla ilerliyor (ölü hesap)
     last = 0.0
     for i in range(len(step)):
-        if np.isfinite(step[i]):
+        if vo_ok[i]:
             last = step[i]
         else:
             step[i] = last
-    dist = np.zeros(len(err))
+    d_vo, d_dr = np.zeros(len(err)), np.zeros(len(err))
     nofix = np.zeros(len(err), int)
     for i in range(1, len(err)):
         if meas[i]:
             continue
-        dist[i] = dist[i - 1] + step[i]
+        d_vo[i] = d_vo[i - 1] + (step[i] if vo_ok[i] else 0.0)
+        d_dr[i] = d_dr[i - 1] + (0.0 if vo_ok[i] else step[i])
         nofix[i] = nofix[i - 1] + 1
     ok = np.isfinite(err) & np.isfinite(cov).all(axis=(1, 2))
-    return {"err": err[ok], "spf": sigma_pf(cov[ok]), "dist": dist[ok], "nofix": nofix[ok]}
+    return {"err": err[ok], "spf": sigma_pf(cov[ok]), "dvo": d_vo[ok], "ddr": d_dr[ok],
+            "nofix": nofix[ok]}
+
+
+def sig(d, cfg):
+    return reported_sigma(d["spf"], d["dvo"], d["ddr"], cfg)
 
 
 def coverage(d, cfg, k=2.0):
-    s = reported_sigma(d["spf"], d["dist"], cfg)
+    s = sig(d, cfg)
     return float((d["err"] <= k * s).mean()), float(np.median(s))
 
 
 def fit(train):
     best = None
-    for a, b, c in itertools.product(A, B, C):
-        cfg = HealthConfig(a=a, b=b, c=c)
+    for a, b, cv, cd in itertools.product(A, B, C, C):
+        if cd < cv:                      # ölü hesap odometriden iyi olamaz
+            continue
+        cfg = HealthConfig(a=a, b=b, c_vo=cv, c_dr=cd)
         cv = [coverage(train[f], cfg) for f in train]
         cov_m = float(np.mean([x[0] for x in cv]))
         width = float(np.median(np.concatenate(
-            [reported_sigma(train[f]["spf"], train[f]["dist"], cfg) for f in train])))
+            [sig(train[f], cfg) for f in train])))
         if cov_m >= HEDEF and (best is None or width < best[0]):
             best = (width, cfg)
-    return best[1] if best else HealthConfig(a=A[-1], b=B[-1], c=C[-1])
+    return best[1] if best else HealthConfig(a=A[-1], b=B[-1], c_vo=C[-1], c_dr=C[-1])
 
 
 def main():
@@ -83,23 +91,23 @@ def main():
 
     out = {"tag": a.tag, "hedef_egitim_kapsama": HEDEF, "ucuslar": {}}
     allerr, allsig, allflag = [], [], []
-    print("ucus | ham 2σ kapsama | LOFO 2σ kapsama | medyan σ (m) | a  b  c")
+    print("ucus | ham 2σ kapsama | LOFO 2σ kapsama | medyan σ (m) | a  b  c_vo c_dr")
     for f in FLIGHTS:
         cfg = fit({g: D[g] for g in FLIGHTS if g != f})
         d = D[f]
         raw = float((d["err"] <= 2 * d["spf"]).mean())
         cv, med_s = coverage(d, cfg)
-        s = reported_sigma(d["spf"], d["dist"], cfg)
+        s = sig(d, cfg)
         flag = (s > cfg.sigma_max_m) | (d["nofix"] >= cfg.max_frames_no_fix)
         allerr.append(d["err"])
         allsig.append(s)
         allflag.append(flag)
         out["ucuslar"][f] = {"n": int(len(d["err"])), "ham_2sigma_kapsama": raw,
                              "lofo_2sigma_kapsama": cv, "medyan_sigma_m": med_s,
-                             "a": cfg.a, "b": cfg.b, "c": cfg.c,
+                             "a": cfg.a, "b": cfg.b, "c_vo": cfg.c_vo, "c_dr": cfg.c_dr,
                              "bayrak_orani": float(flag.mean())}
         print(f" {f}  |     %{raw*100:5.1f}     |     %{cv*100:5.1f}      |   {med_s:7.1f}    | "
-              f"{cfg.a:g} {cfg.b:g} {cfg.c:g}")
+              f"{cfg.a:g} {cfg.b:g} {cfg.c_vo:g} {cfg.c_dr:g}")
     e, s, fl = map(np.concatenate, (allerr, allsig, allflag))
     big, small = e > 50, e <= 20
     out["toplam"] = {
@@ -113,7 +121,8 @@ def main():
         "bayrak_bosuna_20m_alti": float(fl[small].mean()),
     }
     cfg_all = fit(D)
-    out["tum_ucuslarla_katsayi"] = {"a": cfg_all.a, "b": cfg_all.b, "c": cfg_all.c}
+    out["tum_ucuslarla_katsayi"] = {"a": cfg_all.a, "b": cfg_all.b,
+                                    "c_vo": cfg_all.c_vo, "c_dr": cfg_all.c_dr}
     t = out["toplam"]
     print(f"\nkare bazında LOFO 2σ kapsama %{t['lofo_2sigma_kapsama_kare']*100:.1f}, "
           f"uçuş ortalaması %{t['lofo_2sigma_kapsama_ucus_ort']*100:.1f}, "

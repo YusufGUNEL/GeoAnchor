@@ -42,6 +42,7 @@ class AsyncLocalizer:
         self.live_base = -1                         # canlı süzgecin dayandığı ölçüm karesi
         self.results = {}                           # kare -> StepResult (eşlenenler)
         self.done_at = {}                           # kare -> eşlemenin bittiği an (perf_counter)
+        self.last_fix = -1                          # eşlemenin kabul edildiği son kare
         self._stop = False
         self.thread = None
         if not sync:
@@ -121,6 +122,8 @@ class AsyncLocalizer:
             res = seq.step(gray, emb, pitch, roll, height, yaw)
         self.worker_k = k
         self.results[k] = res
+        if res.measured:
+            self.last_fix = k
         self.done_at[k] = time.perf_counter()
         if seq.pf.initialized:
             with self.lock:

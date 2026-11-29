@@ -2,15 +2,16 @@
 
 Parçacık süzgecinin kendi kovaryansı gerçek hatayı küçük gösterir: eşleme
 yanlış yerde tutunca bulut oraya çöker ve "eminim" der. Bu yüzden bildirilen
-sigma üç terimden kurulur ve katsayılar kayıtlı uçuşlarda ölçülen hataya göre
+sigma dört terimden kurulur ve katsayılar kayıtlı uçuşlarda ölçülen hataya göre
 ayarlanır (scripts/42_saglik.py):
 
-    sigma = sqrt((a * sigma_pf)^2 + b^2 + (c * d)^2)
+    sigma = sqrt((a * sigma_pf)^2 + b^2 + (c_vo * d_vo)^2 + (c_dr * d_dr)^2)
 
 sigma_pf  süzgeç kovaryansının büyük ekseni (m)
-d         son kabul edilen eşlemeden bu yana odometriyle katedilen yol (m);
-          eşleme yokken odometri kayar, kayma yolla büyür
-a, b, c   kalibrasyon katsayıları
+d_vo      son kabul edilen eşlemeden bu yana odometriyle katedilen yol (m)
+d_dr      aynı aralıkta odometri tutmadığı için ölü hesapla geçilen yol (m);
+          yön ataletsel birimden, hız geçmişten geldiği için çok daha hızlı kayar
+a, b, c_vo, c_dr  kalibrasyon katsayıları
 
 Güvenilmez: sigma eşiği aştı ya da son N karedir eşleme yok.
 """
@@ -23,9 +24,11 @@ import numpy as np
 
 @dataclass
 class HealthConfig:
+    # varsayılanlar: scripts/42_saglik.py, 10 uçuşla seçilen katsayılar
     a: float = 1.0          # süzgeç yayılımı çarpanı
-    b: float = 10.0         # taban belirsizlik (m)
-    c: float = 0.1          # eşlemesiz yol başına büyüme (m/m)
+    b: float = 2.0          # taban belirsizlik (m)
+    c_vo: float = 0.3       # odometriyle geçilen yol başına büyüme (m/m)
+    c_dr: float = 1.5       # ölü hesapla geçilen yol başına büyüme (m/m)
     sigma_max_m: float = 50.0
     max_frames_no_fix: int = 10
 
@@ -39,32 +42,42 @@ def sigma_pf(cov: np.ndarray) -> np.ndarray:
     return np.sqrt(np.maximum(lam, 0.0))
 
 
-def reported_sigma(s_pf, dist_since_fix_m, cfg: HealthConfig):
-    s_pf = np.asarray(s_pf, float)
-    d = np.asarray(dist_since_fix_m, float)
-    return np.sqrt((cfg.a * s_pf) ** 2 + cfg.b ** 2 + (cfg.c * d) ** 2)
+def reported_sigma(s_pf, d_vo, d_dr, cfg: HealthConfig):
+    s_pf, d_vo, d_dr = (np.asarray(x, float) for x in (s_pf, d_vo, d_dr))
+    return np.sqrt((cfg.a * s_pf) ** 2 + cfg.b ** 2
+                   + (cfg.c_vo * d_vo) ** 2 + (cfg.c_dr * d_dr) ** 2)
+
+
+def assess(cov, d_vo: float, d_dr: float, frames_since_fix: int, cfg: HealthConfig) -> dict:
+    """Tek kare için sigma ve bayrak."""
+    s = float(reported_sigma(sigma_pf(cov), d_vo, d_dr, cfg))
+    bad = s > cfg.sigma_max_m or frames_since_fix >= cfg.max_frames_no_fix
+    return {"sigma_m": s, "guvenilir": not bad, "esleme_yok_kare": int(frames_since_fix),
+            "odometri_yol_m": float(d_vo), "olu_hesap_yol_m": float(d_dr)}
 
 
 class HealthMonitor:
-    """Kare kare çağrılır; son eşlemeden bu yana yolu ve kare sayısını tutar."""
+    """Kare kare çağrılır (senkron hat); son eşlemeden bu yana yolu ve kare sayısını tutar."""
 
     def __init__(self, cfg: HealthConfig | None = None):
         self.cfg = cfg or HealthConfig()
-        self.dist = 0.0
+        self.d_vo = self.d_dr = 0.0
         self.frames = 0
         self.last_step = 0.0
 
     def update(self, cov: np.ndarray, measured: bool,
                d_north: float | None = None, d_east: float | None = None) -> dict:
-        if d_north is not None and d_east is not None and np.isfinite(d_north):
+        vo_ok = d_north is not None and d_east is not None and bool(np.isfinite(d_north))
+        if vo_ok:
             self.last_step = float(np.hypot(d_north, d_east))
         if measured:
-            self.dist, self.frames = 0.0, 0
+            self.d_vo = self.d_dr = 0.0
+            self.frames = 0
         else:
-            # odometri yoksa süzgeç gibi son adımla ilerlediğini varsay
+            # odometri yoksa süzgeç son adımla ilerliyor (ölü hesap)
             self.frames += 1
-            self.dist += self.last_step
-        s = float(reported_sigma(sigma_pf(cov), self.dist, self.cfg))
-        bad = s > self.cfg.sigma_max_m or self.frames >= self.cfg.max_frames_no_fix
-        return {"sigma_m": s, "guvenilir": not bad,
-                "esleme_yok_kare": self.frames, "esleme_yok_yol_m": self.dist}
+            if vo_ok:
+                self.d_vo += self.last_step
+            else:
+                self.d_dr += self.last_step
+        return assess(cov, self.d_vo, self.d_dr, self.frames, self.cfg)

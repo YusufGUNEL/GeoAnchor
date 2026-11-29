@@ -73,7 +73,8 @@ class SequentialLocalizer:
                  use_online_scale: bool = True,
                  use_sharpness_gate: bool = True,
                  use_blur_matching: bool = True,
-                 expected_scale: float = 0.75,
+                 expected_scale: float | None = None,
+                 query_m: float = 300.0,
                  seed: int = 0):
         self.sat = sat
         self.loc = loc
@@ -90,7 +91,11 @@ class SequentialLocalizer:
         self._since_reloc = 999
         self.use_online_yaw = use_online_yaw
         self.use_online_scale = use_online_scale
-        self.expected_scale = expected_scale
+        # Doğru eşleme ölçeği iki kırpmanın oranıdır: sorgu query_m metreyi,
+        # uydu kırpması loc.crop_m metreyi aynı piksel sayısına sığdırıyor
+        # (300 / 400 = 0,75). Uçuşa değil kırpma ayarlarına bağlı.
+        self.expected_scale = (expected_scale if expected_scale is not None
+                               else query_m / loc.crop_m)
         self.yaw_hist: deque[float] = deque(maxlen=yaw_window)
         self.scale_hist: deque[float] = deque(maxlen=yaw_window)
         self.yaw_bias = 0.0
@@ -101,7 +106,10 @@ class SequentialLocalizer:
         # (yengeç açısı). Bu fark başarılı adımlardan öğrenilir.
         self.speed_hist: deque[float] = deque(maxlen=10)
         self.course_hist: deque[float] = deque(maxlen=10)
-        self.last_speed = 96.0
+        # Ölü hesap hızı (kare başına metre) yalnızca odometriden öğrenilir.
+        # Eskiden 96 m ile başlıyordu (uçuş 03'ün adımı); 2 Hz bir kamerada bu
+        # 10 kat fazla olurdu. Öğrenilene kadar 0: süzgeç yerinde yayılır.
+        self.last_speed = 0.0
         self.course_offset = 0.0
         self.disagree_count = 0          # ölçüm inanışla kaç karedir uyuşmuyor
         self.gate_sharp = SharpnessGate(enabled=use_sharpness_gate)
@@ -128,7 +136,7 @@ class SequentialLocalizer:
     def _note_motion(self, dn: float, de: float, yaw_deg: float):
         """Başarılı odometri adımından hız ve rota sapmasını öğren."""
         mag = float(np.hypot(dn, de))
-        if mag < 5.0:
+        if mag < 1.0:                   # yerinde asılı kalma / odometri gürültüsü
             return
         self.speed_hist.append(mag)
         self.last_speed = float(np.median(self.speed_hist))
@@ -196,7 +204,7 @@ class SequentialLocalizer:
 
     # --- ana adım ---
     def step(self, qg, qemb, pitch, roll, height, yaw,
-             d_north=None, d_east=None, expected_step_m: float = 96.0) -> StepResult:
+             d_north=None, d_east=None) -> StepResult:
         """Bir kareyi işler ve güncel konum kestirimini döndürür."""
         res = StepResult()
 

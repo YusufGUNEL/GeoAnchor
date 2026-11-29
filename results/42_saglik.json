@@ -9,113 +9,124 @@
       "medyan_sigma_m": 22.636007676021855,
       "a": 1,
       "b": 2,
-      "c": 0.75,
-      "bayrak_orani": 0.37821297429620565
+      "c_vo": 0.5,
+      "c_dr": 1.5,
+      "bayrak_orani": 0.3488372093023256
     },
     "02": {
       "n": 1070,
       "ham_2sigma_kapsama": 0.680373831775701,
-      "lofo_2sigma_kapsama": 0.9906542056074766,
-      "medyan_sigma_m": 107.41841594833825,
+      "lofo_2sigma_kapsama": 0.9934579439252337,
+      "medyan_sigma_m": 88.59683215347779,
       "a": 1,
       "b": 2,
-      "c": 0.75,
-      "bayrak_orani": 0.5831775700934579
+      "c_vo": 0.5,
+      "c_dr": 1.5,
+      "bayrak_orani": 0.5542056074766355
     },
     "03": {
       "n": 768,
       "ham_2sigma_kapsama": 0.9127604166666666,
-      "lofo_2sigma_kapsama": 0.9817708333333334,
+      "lofo_2sigma_kapsama": 0.9856770833333334,
       "medyan_sigma_m": 12.110625209021464,
       "a": 1,
       "b": 2,
-      "c": 0.75,
+      "c_vo": 0.5,
+      "c_dr": 1.5,
       "bayrak_orani": 0.09114583333333333
     },
     "04": {
       "n": 738,
       "ham_2sigma_kapsama": 0.8902439024390244,
-      "lofo_2sigma_kapsama": 0.9742547425474255,
+      "lofo_2sigma_kapsama": 0.978319783197832,
       "medyan_sigma_m": 22.247559274652424,
       "a": 1,
       "b": 2,
-      "c": 0.75,
-      "bayrak_orani": 0.16260162601626016
+      "c_vo": 0.5,
+      "c_dr": 1.5,
+      "bayrak_orani": 0.15989159891598917
     },
     "05": {
       "n": 472,
       "ham_2sigma_kapsama": 0.8728813559322034,
-      "lofo_2sigma_kapsama": 0.9830508474576272,
-      "medyan_sigma_m": 26.07487192850202,
+      "lofo_2sigma_kapsama": 0.9809322033898306,
+      "medyan_sigma_m": 25.843204126547278,
       "a": 1,
       "b": 2,
-      "c": 0.75,
-      "bayrak_orani": 0.2648305084745763
+      "c_vo": 0.5,
+      "c_dr": 1.5,
+      "bayrak_orani": 0.23940677966101695
     },
     "06": {
       "n": 336,
       "ham_2sigma_kapsama": 0.6160714285714286,
-      "lofo_2sigma_kapsama": 0.6696428571428571,
-      "medyan_sigma_m": 16.830471560004785,
+      "lofo_2sigma_kapsama": 0.6755952380952381,
+      "medyan_sigma_m": 16.6680305188317,
       "a": 1,
       "b": 2,
-      "c": 0.3,
-      "bayrak_orani": 0.24404761904761904
+      "c_vo": 0.2,
+      "c_dr": 1.0,
+      "bayrak_orani": 0.25892857142857145
     },
     "08": {
       "n": 917,
       "ham_2sigma_kapsama": 0.6314067611777535,
-      "lofo_2sigma_kapsama": 0.9672846237731734,
-      "medyan_sigma_m": 357.18916631523865,
+      "lofo_2sigma_kapsama": 0.9618320610687023,
+      "medyan_sigma_m": 259.69089354668694,
       "a": 1,
       "b": 2,
-      "c": 0.75,
-      "bayrak_orani": 0.6455834242093784
+      "c_vo": 0.5,
+      "c_dr": 1.5,
+      "bayrak_orani": 0.64340239912759
     },
     "09": {
       "n": 766,
       "ham_2sigma_kapsama": 0.8785900783289817,
-      "lofo_2sigma_kapsama": 0.9490861618798956,
+      "lofo_2sigma_kapsama": 0.9477806788511749,
       "medyan_sigma_m": 12.933147069036348,
       "a": 1,
       "b": 2,
-      "c": 0.75,
-      "bayrak_orani": 0.24151436031331594
+      "c_vo": 0.5,
+      "c_dr": 1.5,
+      "bayrak_orani": 0.23759791122715404
     },
     "10": {
       "n": 133,
       "ham_2sigma_kapsama": 0.39849624060150374,
       "lofo_2sigma_kapsama": 0.9849624060150376,
-      "medyan_sigma_m": 319.0517817966611,
+      "medyan_sigma_m": 213.97922514380642,
       "a": 1,
       "b": 2,
-      "c": 0.75,
-      "bayrak_orani": 0.8120300751879699
+      "c_vo": 0.5,
+      "c_dr": 1.5,
+      "bayrak_orani": 0.7969924812030075
     },
     "11": {
       "n": 589,
       "ham_2sigma_kapsama": 0.6162988115449916,
-      "lofo_2sigma_kapsama": 0.7113752122241087,
+      "lofo_2sigma_kapsama": 0.6774193548387096,
       "medyan_sigma_m": 15.997454593428825,
       "a": 1,
       "b": 2,
-      "c": 0.3,
-      "bayrak_orani": 0.25806451612903225
+      "c_vo": 0.2,
+      "c_dr": 1.0,
+      "bayrak_orani": 0.2699490662139219
     }
   },
   "toplam": {
     "n": 6606,
     "ham_2sigma_kapsama": 0.7282924540624547,
-    "lofo_2sigma_kapsama_kare": 0.9323342415985467,
-    "lofo_2sigma_kapsama_ucus_ort": 0.9158226320825488,
-    "lofo_2sigma_kapsama_en_dusuk_ucus": 0.6696428571428571,
+    "lofo_2sigma_kapsama_kare": 0.9299122010293672,
+    "lofo_2sigma_kapsama_ucus_ort": 0.9132121183559645,
+    "lofo_2sigma_kapsama_en_dusuk_ucus": 0.6755952380952381,
     "hata_50m_ustu_kare": 1720,
-    "bayrak_yakalama_50m_ustu": 0.938953488372093,
-    "bayrak_bosuna_20m_alti": 0.07531610775151182
+    "bayrak_yakalama_50m_ustu": 0.9430232558139535,
+    "bayrak_bosuna_20m_alti": 0.06459593183067619
   },
   "tum_ucuslarla_katsayi": {
     "a": 1,
     "b": 2,
-    "c": 0.75
+    "c_vo": 0.3,
+    "c_dr": 1.5
   }
 }

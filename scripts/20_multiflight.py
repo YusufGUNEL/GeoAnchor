@@ -39,6 +39,7 @@ DATA = str(paths.FULL)
 CACHE = paths.CACHE_MULTI
 ROOT = Path(__file__).resolve().parents[1]
 TAG_SUFFIX = ""
+STRIDE = 1          # >1: her STRIDE'inci kare (kare atlatma testi, yol haritası 1.3)
 OUT = ROOT / "results" / "20_multiflight.json"
 
 
@@ -83,6 +84,12 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
     tlat, tlon, temb = P.build_tiles(sat, emb, CACHE, fid)
     qemb = P.embed_queries(q, emb, CACHE, fid)
     rec["karo"] = int(len(tlat))
+    if STRIDE > 1:
+        idx = np.arange(0, flight.n_frames, STRIDE)
+        q, qemb = np.ascontiguousarray(q[idx]), qemb[idx]
+        flight.df = flight.df.iloc[idx].reset_index(drop=True)
+        d = flight.df
+        rec["adim"] = STRIDE
     print("   %d karo, onbellek hazir (%.1f dk)" % (len(tlat), (time.time()-t0)/60),
           flush=True)
 
@@ -160,11 +167,14 @@ def main():
     ap.add_argument("--matcher", default="loftr",
                     choices=["loftr", "roma", "xfeat", "xfeat-lg", "lg-superpoint", "lg-disk"])
     ap.add_argument("--tag", default="")
+    ap.add_argument("--stride", type=int, default=1)
     ap.add_argument("--flights", default=None,
                     help="bosluklu liste; verilmezse hazir olanlarin hepsi")
     a = ap.parse_args()
 
     set_out(a.tag)
+    global STRIDE
+    STRIDE = a.stride
     ready = (a.flights.split() if a.flights else
              (ROOT / "data" / "ready_flights.txt").read_text().split())
     done = load_done()

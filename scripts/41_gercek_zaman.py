@@ -3,7 +3,8 @@
 Kare i, başlangıçtan i/hz saniye sonra "kameradan düşer". Ana iş parçacığı onu
 okur, kuzeye çevirir, SIFT odometrisini hesaplar ve canlı süzgeçten konumu
 yayınlar. Eşleme (DINOv2 + LoFTR + parçacık süzgeci) ayrı iş parçacığında, kendi
-hızında, eldeki en yeni kare üzerinde çalışır (src/realtime.py).
+hızında, eldeki en yeni kare üzerinde çalışır. Hepsi src/live.py (LiveLocalizer)
+içinde; betik yalnızca kareyi okuyup push() ediyor.
 
 Veri kümesinde kareler ~7 sn arayla (medyan 95 m) çekilmiş. 2 Hz oynatma zamanı
 ~14 kat sıkıştırır: hareket aynı, eşlemeye ayrılan süre 14 kat az. Bu,
@@ -35,19 +36,12 @@ from src import paths  # noqa: E402
 from src.flight import load_flight  # noqa: E402
 from src.geo import SatelliteMap  # noqa: E402
 from src.geometry import AttitudeModel  # noqa: E402
-from src.matching import LoFTRMatcher, make_matcher  # noqa: E402
-from src.localize import SingleFrameLocalizer  # noqa: E402
-from src.particle_filter import PFConfig  # noqa: E402
-from src.sequential import SequentialLocalizer  # noqa: E402
-from src.preprocess import drone_to_northup  # noqa: E402
-from src.odometry import VisualOdometry  # noqa: E402
-from src.features import Dinov2Embedder  # noqa: E402
-from src.realtime import AsyncLocalizer  # noqa: E402
+from src.live import LiveLocalizer  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = paths.CACHE
 ATT = AttitudeModel(pitch_bias_deg=2.006, roll_bias_deg=-0.137)  # 07 ile aynı
-DRONE_GSD, TILE_M, OUT_PX = 0.1142, 300.0, 640                     # 03a ile aynı
+DRONE_GSD = 0.1142                                                  # 03a ile aynı
 STAGES = ["bekleme", "oku", "kuzey", "odometri", "yayin"]          # bekleme: geç kalınan süre
 
 
@@ -64,25 +58,22 @@ def main():
     sat = SatelliteMap(flight.satellite_path)
     g = np.load(CACHE / "tilegrid_03.npz")
     te = np.load(CACHE / "tile_emb_448.npy")
-    loc = SingleFrameLocalizer(sat, g["lat"], g["lon"], te,
-                               LoFTRMatcher(size=640) if a.matcher == "loftr" else make_matcher(a.matcher), ATT)
     d = flight.df
-    seq = SequentialLocalizer(sat, loc, ATT, float(d["lat"].iloc[0]), float(d["lon"].iloc[0]),
-                              pf_cfg=PFConfig(n_particles=600), use_online_yaw=True, seed=0)
-    vo = VisualOdometry(m_per_px=TILE_M / OUT_PX)
-    emb = Dinov2Embedder(img_size=448, mode="both")
-    _ = emb.embed(np.zeros((1, OUT_PX, OUT_PX, 3), np.uint8), batch=1)   # CUDA ısınması
+    live = LiveLocalizer(sat, g["lat"], g["lon"], te, ATT, DRONE_GSD,
+                         float(d["lat"].iloc[0]), float(d["lon"].iloc[0]),
+                         matcher=a.matcher, sync=a.sync, use_online_yaw=True)
+    al = live.al
     torch.cuda.synchronize()
-    al = AsyncLocalizer(seq, embed_fn=lambda rgb: emb.embed(rgb[None], batch=1)[0], sync=a.sync)
 
     n = flight.n_frames if a.max_frames is None else min(a.max_frames, flight.n_frames)
     lat = np.zeros(n)
     T = {k: np.zeros(n) for k in STAGES}       # ana iş parçacığı, adım adım
     arrive = np.zeros(n)
     err = np.full(n, np.nan)
+    sig = np.full(n, np.nan)
+    ok_flag = np.zeros(n, bool)
     gt_n, gt_e = d["north_m"].values, d["east_m"].values
 
-    prev = None
     t0 = time.perf_counter() + 0.5
     for i in range(n):
         r = d.iloc[i]
@@ -95,38 +86,22 @@ def main():
         ta = time.perf_counter()
         im = cv2.imread(str(flight.image_path(i)))
         tb = time.perf_counter()
-        nu = drone_to_northup(im, float(r.Phi1), DRONE_GSD, sat.gsd, TILE_M,
-                              yaw_sign=-1.0, out_px=OUT_PX)
-        gray = cv2.cvtColor(nu, cv2.COLOR_BGR2GRAY)
-        tc = time.perf_counter()
-        # 40_profil ile aynı odometri ve duruş düzeltmesi
-        fwd, rgt = ATT.offset_body(np.array([r.Kappa]), np.array([r.Omega]),
-                                   np.array([r.height]))
-        yaw = np.radians(float(r.Phi1))
-        off = (float(fwd[0] * np.cos(yaw) - rgt[0] * np.sin(yaw)),
-               float(fwd[0] * np.sin(yaw) + rgt[0] * np.cos(yaw)))
-        dn = de = None
-        if prev is not None:
-            s = vo.step(prev, gray)
-            if s.ok:
-                dn = s.d_north_m - (off[0] - prev_off[0])
-                de = s.d_east_m - (off[1] - prev_off[1])
-        prev, prev_off = gray, off
-        td = time.perf_counter()
-        rgb = cv2.cvtColor(nu, cv2.COLOR_BGR2RGB)
-        pn, pe, _ = al.push(i, gray, rgb, float(r.Kappa), float(r.Omega), float(r.height),
-                            float(r.Phi1), dn, de)
+        o = live.push(im, {"yaw": r.Phi1, "pitch": r.Kappa, "roll": r.Omega, "height": r.height},
+                      float(r.t_s))
         te_ = time.perf_counter()
         lat[i] = (te_ - arrive[i]) * 1000
-        for k_, dt in zip(STAGES, (ta - arrive[i], tb - ta, tc - tb, td - tc, te_ - td)):
-            T[k_][i] = dt * 1000
-        if np.isfinite(pn):
-            err[i] = float(np.hypot(pn - gt_n[i], pe - gt_e[i]))
+        T["bekleme"][i], T["oku"][i] = (ta - arrive[i]) * 1000, (tb - ta) * 1000
+        for k_ in ("kuzey", "odometri", "yayin"):
+            T[k_][i] = live.ms[k_]
+        if np.isfinite(o["north"]):
+            err[i] = float(np.hypot(o["north"] - gt_n[i], o["east"] - gt_e[i]))
+            sig[i] = o["saglik"]["sigma_m"]
+            ok_flag[i] = o["saglik"]["guvenilir"]
         if (i + 1) % 50 == 0:
             print(f"  {i+1}/{n}  medyan hata {np.nanmedian(err[:i+1]):.1f} m  "
                   f"gecikme p95 {np.percentile(lat[:i+1], 95):.0f} ms  "
                   f"eşlenen {len(al.results)}", flush=True)
-    al.close()
+    live.close()
 
     mk = np.array(sorted(al.results))
     meas_delay = np.array([(al.done_at[k] - arrive[k]) * 1000 for k in mk])
@@ -147,6 +122,8 @@ def main():
         "loftr_cagri_eslenen_kare_basina": float(n_loftr.mean()),
         "kapsama": float(len(e) / n), "medyan_hata_m": float(np.median(e)),
         "p90_hata_m": float(np.percentile(e, 90)), "max_hata_m": float(e.max()),
+        "saglik_2sigma_kapsama": float((err[np.isfinite(err)] <= 2 * sig[np.isfinite(err)]).mean()),
+        "guvenilmez_oran": float(1 - ok_flag[np.isfinite(err)].mean()),
     }
     print(f"\n=== GERÇEK ZAMANLI OYNATMA (uçuş 03, {n} kare, {tag}) ===")
     v = out["gecikme_ms"]
@@ -160,7 +137,11 @@ def main():
     print(f"  kapsama %{out['kapsama']*100:.1f}, medyan hata {out['medyan_hata_m']:.2f} m, "
           f"%90 {out['p90_hata_m']:.2f} m, en büyük {out['max_hata_m']:.1f} m")
 
+    print(f"  sağlık: 2σ kapsama %{out['saglik_2sigma_kapsama']*100:.1f}, "
+          f"güvenilmez işaretli kare %{out['guvenilmez_oran']*100:.1f}")
+
     np.savez(ROOT / "results" / f"41_gercek_zaman_{tag}.npz", err=err, lat=lat, measured=mk,
+             sigma=sig, guvenilir=ok_flag,
              meas_delay=meas_delay, n_loftr=n_loftr,
              modes=np.array([al.results[k].mode for k in mk]))
     p = ROOT / "results" / f"41_gercek_zaman_{tag}.json"

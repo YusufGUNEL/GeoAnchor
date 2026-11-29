@@ -1330,3 +1330,63 @@ de drone karesi (tarla) ile kayıtlı konumdaki harita (yoğun köy) uyuşmuyor.
 bu kesitte büyük ihtimalle hatalı olan sistem değil, veri kümesinin konum
 kaydı. Doğrulanmadı; karelerin hiçbiri sonuçtan çıkarılmadı. Uçuş 11'de
 kapsanmayan ölçülmüş karelerin medyan hatası 33 m; orada sigma biraz dar.
+
+## Faz 22 — Canlı arayüz ve uçuşa özgü sabitler (2026-11-29)
+
+**LiveLocalizer (yol haritası 1.2).** `src/live.py`:
+`push(kare_bgr, {"yaw", "pitch", "roll", "height"}, t)` bir sözlük döndürüyor:
+`lat, lon, north, east, cov (2x2), saglik {sigma_m, guvenilir, ...}`. Önbellek
+yok; kuzey-yukarı çevirme, SIFT odometrisi (duruş düzeltmesiyle), DINOv2
+gömmesi, eşleme ve süzgeç içeride. Eşleme `AsyncLocalizer` ile ayrı iş
+parçacığında; `sync=True` her kareyi bekler. Varsayılan eşleştirici
+XFeat+LighterGlue, `matcher="loftr"` ile eskisi. `41_gercek_zaman` artık
+yalnızca kareyi okuyup `push` ediyor.
+
+Kontrol: `41 --sync` (LoFTR) `LiveLocalizer` üzerinden medyan 6,21 m, %90
+14,54 m, yani taban birebir. `tests/test_live.py` ham JPEG'den ilk 150 karede
+medyan ≤ 9 m istiyor, geçiyor. Bu koşuların süre sayıları makine
+kullanımdayken alındı (tarayıcı, oyun başlatıcısı açık); kullanılmadı,
+`results/41_*.json` sabahki boş makine ölçümleri olarak kaldı.
+
+**Sağlık modeli ikiye ayrıldı.** Asenkron hatta yayınlanan konum son eşlemenin
+hep 1-2 kare önünde; tek katsayılı modelde bu, 95 m'lik adımlarla sigmayı
+70 m'ye çıkarıp her kareyi "güvenilmez" yapıyordu. Artık son eşlemeden beri
+odometriyle geçilen yol (`c_vo`) ve odometri tutmadığı için ölü hesapla
+geçilen yol (`c_dr`) ayrı. Kalibrasyon (`42_saglik`, LOFO) bunları 0,3 ve 1,5
+seçiyor; kare bazında kapsama %93,0, 06 ve 11 yine %68. Senkron veride
+eşlemesiz kareler yalnızca zor bölgelerde oluşuyor, odometri de oralarda kötü;
+o yüzden `c_vo` büyük çıkıyor. Asenkron hattaki "eşleştirici meşgul" karelerini
+temsil etmiyor. Doğru kalibrasyon için birden çok uçuşta asenkron oynatma
+gerekiyor (yapılmadı).
+
+**Uçuşa özgü sabitler (yol haritası 1.3).** `src/sequential.py`:
+
+- `expected_step_m=96`: hiç kullanılmıyordu, kaldırıldı.
+- `last_speed=96`: ölü hesabın başlangıç hızıydı (uçuş 03'ün adımı). Artık 0;
+  hız yalnızca odometriden öğreniliyor. Öğrenme eşiği 5 m'den 1 m'ye indi
+  (yavaş ya da yüksek hızlı kamerada adım 5 m'nin altında kalabilir).
+- `expected_scale=0.75`: uçuşa değil kırpma ayarına bağlı, artık
+  `query_m / crop_m` (300 / 400) olarak hesaplanıyor.
+
+Zaman damgasından m/s cinsinden hız denendi, bırakıldı: bu veri kümesinde
+kamera mesafeye göre tetikleniyor (adım uzunluğunun değişkenlik katsayısı %1-2,
+uçuş 05 hariç), zaman damgaları 1 sn çözünürlükte ve adımla ilişkisiz
+(korelasyon 0,01-0,09). Kare başına adım modeli sabit hızlı bir kamerada da
+doğru.
+
+7 başarılı uçuş, XFeat+LighterGlue (`20_multiflight_xfeatlg_13.json`),
+medyan hata (m):
+
+| uçuş | 01 | 03 | 04 | 05 | 06 | 09 | 11 |
+|---|---|---|---|---|---|---|---|
+| önce | 20,30 | 8,61 | 14,29 | 15,27 | 18,66 | 11,48 | 23,47 |
+| sabitsiz | 20,30 | 8,53 | 14,29 | 15,27 | 18,66 | 11,48 | 23,31 |
+| her 2. kare | 32,25 | 12,30 | 16,66 | 19,52 | 25,02 | 12,75 | 42,66 |
+
+Sabitlerin kaldırılması sonucu değiştirmiyor (koşul ≤ %10 kötü, tutuyor).
+Kare atlatmada sistem çökmüyor (kapsama %98-100), ama %90 hata 03'te 20 m'den
+465 m'ye çıkıyor. Sebep sabitler değil odometri: 300 m'lik kırpmada 190 m'lik
+adım örtüşmeyi %37'ye düşürüyor, odometri karelerin %95'i yerine %50'sinde
+tutuyor (05, 09, 11 gibi yüksek irtifalı uçuşlarda %87-89). Gerçek 2 Hz
+kamerada adım ~9 m olacağı için bu durum orada oluşmaz; yine de odometriyi
+daha geniş bir kırpmada yapmak kare atlamaya karşı doğrudan çözüm olur.
