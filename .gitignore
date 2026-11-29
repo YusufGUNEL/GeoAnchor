@@ -12,6 +12,7 @@ venv/
 
 # sonuc ara dosyalari (JSON ozetleri ve sekiller depoda kalir)
 results/*.npz
+results/*/*.npz
 results/*_log.txt
 results/07_sequential_deneme*.json
 results/07_sequential_teshis*.json
