@@ -11,7 +11,8 @@ bayrağı, odometri ve gerçek hata (results/20_flight_<id>_<tag>.npz).
    hata <= 20 m olan karelerin ne kadarını boşuna işaretliyor.
 
     python scripts/42_saglik.py --tag xfeatlg_cov
-Çıktı: results/42_saglik.json, figures/42_saglik.png
+    python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
+Çıktı: results/<out>.json, figures/<out>.png
 """
 import sys
 import json
@@ -31,7 +32,7 @@ FLIGHTS = ["01", "02", "03", "04", "05", "06", "08", "09", "10", "11"]
 A = [1, 1.5, 2, 3, 4, 6, 8]
 B = [2, 5, 8, 12, 16, 20, 30]
 C = [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5]
-HEDEF = 0.92
+HEDEF = 0.94
 
 
 def load(fid, tag):
@@ -85,9 +86,15 @@ def fit(train):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", default="xfeatlg_cov")
+    ap.add_argument("--tag", default="xfeatlg_cov",
+                    help="boşluklu liste: koşular uçuş bazında birleştirilir")
+    ap.add_argument("--out", default="42_saglik")
     a = ap.parse_args()
-    D = {f: load(f, a.tag) for f in FLIGHTS}
+    tags = a.tag.split()
+    D = {}
+    for f in FLIGHTS:
+        parts = [load(f, t) for t in tags]
+        D[f] = {k: np.concatenate([p_[k] for p_ in parts]) for k in parts[0]}
 
     out = {"tag": a.tag, "hedef_egitim_kapsama": HEDEF, "ucuslar": {}}
     allerr, allsig, allflag = [], [], []
@@ -130,7 +137,7 @@ def main():
     print(f"bayrak: >50 m karelerin %{t['bayrak_yakalama_50m_ustu']*100:.1f}'ini yakalıyor, "
           f"<=20 m karelerin %{t['bayrak_bosuna_20m_alti']*100:.1f}'ini boşuna işaretliyor")
     print("tüm uçuşlarla seçilen katsayılar:", out["tum_ucuslarla_katsayi"])
-    (ROOT / "results" / "42_saglik.json").write_text(
+    (ROOT / "results" / f"{a.out}.json").write_text(
         json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
     # kalibrasyon grafiği: k*sigma içinde kalan oran, k'ya karşı
@@ -151,8 +158,8 @@ def main():
     ax.legend(loc="lower right")
     ax.set_title("Bildirilen belirsizliğin kalibrasyonu")
     fig.tight_layout()
-    fig.savefig(ROOT / "figures" / "42_saglik.png", dpi=130)
-    print("yazıldı: results/42_saglik.json, figures/42_saglik.png")
+    fig.savefig(ROOT / "figures" / f"{a.out}.png", dpi=130)
+    print(f"yazıldı: results/{a.out}.json, figures/{a.out}.png")
 
 
 if __name__ == "__main__":

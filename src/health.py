@@ -24,10 +24,11 @@ import numpy as np
 
 @dataclass
 class HealthConfig:
-    # varsayılanlar: scripts/42_saglik.py, 10 uçuşla seçilen katsayılar
+    # varsayılanlar: scripts/42_saglik.py --out 42_saglik_karma, 10 uçuş, senkron
+    # koşu + eşlemenin her 2. ve 4. karede yapıldığı koşular birlikte
     a: float = 1.0          # süzgeç yayılımı çarpanı
-    b: float = 2.0          # taban belirsizlik (m)
-    c_vo: float = 0.3       # odometriyle geçilen yol başına büyüme (m/m)
+    b: float = 16.0         # taban belirsizlik (m)
+    c_vo: float = 0.2       # odometriyle geçilen yol başına büyüme (m/m)
     c_dr: float = 1.5       # ölü hesapla geçilen yol başına büyüme (m/m)
     sigma_max_m: float = 50.0
     max_frames_no_fix: int = 10

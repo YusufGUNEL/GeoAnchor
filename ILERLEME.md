@@ -1411,3 +1411,32 @@ adımda gerçek örtüşme zaten az; 600 m'lik kırpma yalnızca siyah alan ve y
 çözünürlük ekliyor (06'da her karede bile %94 → %51). Kare atlatmadaki kayıp
 veri kümesinin seyrek çekiminden geliyor (kare başına ~95 m, görüş alanının
 üçte biri); 1-2 Hz bir kamerada örtüşme %95'in üstünde. Şimdiki ayar kalıyor.
+
+## Faz 24 — Sağlık kalibrasyonu asenkron benzeri veriyle (2026-11-29)
+
+Faz 22'deki eksik: kalibrasyon yalnızca senkron koşudan, orada eşlemesiz kare
+yalnızca zor bölgelerde oluşuyor. Asenkron hatta ise eşleştirici meşgulken
+gelen kareler odometriyle sağlam geçiliyor. Bunu makine hızından bağımsız
+üretmek için `20_multiflight --esleme-araligi M`: eşleme yalnızca her M.
+karede, aradaki kareler `realtime.py`'deki gibi `predict` + `skip`. 10 uçuş,
+M = 2 ve 4 (`20_multiflight_xfeatlg_m{2,4}.json`).
+
+Yan bulgu: bu veride eşlemenin seyrekleşmesi pahalı. M = 2'de medyan hata 03'te
+8,6 → 11,5 m, 01'de 20,3 → 30,0 m, 11'de 23,5 → 35,3 m; M = 4'te 03 16,5 m,
+02 ve 08 dağılıyor. Kareler arası ~95 m olduğu için iki eşleme arası 190-380 m
+odometriyle gidiliyor; gerçek 2 Hz kamerada bu mesafe 9-18 m.
+
+`42_saglik` artık birden çok koşuyu uçuş bazında birleştiriyor; seçim hedefi
+(eğitim uçuşlarında kapsama) %92'den %94'e çekildi, ölçüm yine dışarıda kalan
+uçuşta. Senkron + M2 + M4 (`results/42_saglik_karma.json`):
+
+| | kare bazında 2σ kapsama | uçuş ort. | en düşük | >50 m yakalama | ≤20 m boşuna bayrak |
+|---|---|---|---|---|---|
+| yalnız senkron | %94,9 | %93,3 | %71,1 (06) | %94,8 | %7,1 |
+| karma | %94,8 | %93,9 | %73,0 (06) | %94,8 | %15,2 |
+
+Karma veride `c_vo` her dışarıda-bırakma katında 0,2 çıkıyor (senkronda
+0,3-0,75 arası oynuyordu); varsayılanlar artık karma katsayılar: a = 1,
+b = 16 m, c_vo = 0,2, c_dr = 1,5. Bedeli taban sigmanın 16 m olması ve 20 m
+altındaki karelerin %15'inin boşuna işaretlenmesi. Uçuş bazında 06 (%73) ve
+11 (%88) hâlâ %90'ın altında.

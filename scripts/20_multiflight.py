@@ -32,13 +32,14 @@ from src.features import Dinov2Embedder
 from src.matching import LoFTRMatcher, make_matcher
 from src.localize import SingleFrameLocalizer
 from src.particle_filter import PFConfig
-from src.sequential import SequentialLocalizer
+from src.sequential import SequentialLocalizer, StepResult
 from src import pipeline as P
 
 DATA = str(paths.FULL)
 CACHE = paths.CACHE_MULTI
 ROOT = Path(__file__).resolve().parents[1]
 TAG_SUFFIX = ""
+ESLEME_ARALIGI = 1  # >1: eşleme yalnızca her M. karede (asenkron hattın deterministik benzeri)
 STRIDE = 1          # >1: her STRIDE'inci kare (kare atlatma testi, yol haritası 1.3)
 OUT = ROOT / "results" / "20_multiflight.json"
 
@@ -135,8 +136,15 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
         a = b = None
         if i > 0 and np.isfinite(dn[i-1]):
             a, b = float(dn[i-1]), float(de[i-1])
-        res = seq.step(qg, qemb[i], float(r.Kappa), float(r.Omega),
-                       float(r.height), float(r.Phi1), a, b)
+        if ESLEME_ARALIGI > 1 and seq.pf.initialized and i % ESLEME_ARALIGI:
+            # eşleştirici meşgul: kare yalnızca odometriyle geçilir (realtime.py ile aynı)
+            seq.predict(float(r.Phi1), a, b)
+            seq.skip()
+            res = StepResult()
+            res.north, res.east = seq.pf.estimate()
+        else:
+            res = seq.step(qg, qemb[i], float(r.Kappa), float(r.Omega),
+                           float(r.height), float(r.Phi1), a, b)
         nl[i] = res.n_loftr
         cov[i] = seq.pf.covariance()
         meas[i], inl[i] = res.measured, res.inliers
@@ -168,13 +176,14 @@ def main():
                     choices=["loftr", "roma", "xfeat", "xfeat-lg", "lg-superpoint", "lg-disk"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--stride", type=int, default=1)
+    ap.add_argument("--esleme-araligi", type=int, default=1)
     ap.add_argument("--flights", default=None,
                     help="bosluklu liste; verilmezse hazir olanlarin hepsi")
     a = ap.parse_args()
 
     set_out(a.tag)
-    global STRIDE
-    STRIDE = a.stride
+    global STRIDE, ESLEME_ARALIGI
+    STRIDE, ESLEME_ARALIGI = a.stride, a.esleme_araligi
     ready = (a.flights.split() if a.flights else
              (ROOT / "data" / "ready_flights.txt").read_text().split())
     done = load_done()
