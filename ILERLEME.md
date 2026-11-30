@@ -1603,3 +1603,70 @@ Sıradaki: (1) hızı gerçek odometri adımlarından üret (npz'de `odo_dn/de` 
 yerdeki karşılığıyla farkı hız hatasının ölçülmüş dizisi); (2) her rotayı 5 tohumla
 koş; (3) sağlık bayrağı → GPS_INPUT fix_type 0 ya da hAcc büyütme ile otopilota
 bildirilsin, failsafe davranışı ölçülsün.
+
+## Faz 29 — Ölçülmüş odometri hızı, 5 başlangıç penceresi, sağlık bayrağı (2026-11-30)
+
+Faz 28'in üç maddesi koşuldu. Düzen aynı (rota, GPS1 kesintisi, 30 m başarı
+eşiği). Değişen tek şey hızın hatası: AR(1) varsayımı yerine uçuşun gerçek
+odometri hatası, `(odometri adımı − gerçek adım) / Δt` (`--hiz olcum`).
+Kareler 5-7 sn arayla, hata medyanı 2,4-2,6 m/s, σ (%68'lik) 3,3-3,6 m/s; kare
+kare neredeyse bağımsız. Faz 28'in %5·|v| varsayımının ~3 katı.
+
+**Hız nasıl verilir.** İlk sürümde her karenin hatası bir sonraki kareye kadar
+sabit tutuldu, yani gönderilen hız ~6 sn'de bir 2-4 m/s basamak yapıyordu. İki
+rotada da GPS kesilir kesilmez "GPS Glitch or Compass error", 1-2 sn sonra
+"EKF variance" ve Land geldi (03: eve 973 m, 09: 1043 m). Konum bozulmamıştı
+(EKF hatası 3-7 m); failsafe'i hızın IMU ile çelişmesi tetikledi, Faz 28'deki
+beyaz gürültü bulgusunun aynısı. sAcc'yi 8 kat büyütmek (her kare 10 Hz'de ~65
+kez tekrarlandığı için) sonucu değiştirmedi. Bu üç koşunun json'ı aşağıdakilerin
+üstüne yazıldı; sayılar konsol çıktısından. Sonrasında karenin ortalama hız
+hatası adımın orta noktasına konuyor ve uçulan mesafeye göre doğrusal
+aradeğerleniyor; odometri tutmayan kareler atlanıyor. Gerçek bir uygulama da
+5-7 sn'lik ölçümleri böyle düzgünleştirmek zorunda.
+
+**5 başlangıç penceresi** (dizi deterministik; "tohum" = oynatmanın başladığı
+kare oranı `--bas`). Görev sütunu ulaşılan nokta / 7 (6 görev noktası + RTL):
+
+| pencere | uçuş 03: görev, eve iniş | uçuş 09: görev, eve iniş |
+|---|---|---|
+| %10 | 3/7, failsafe 385. sn, 2181 m | 5/7, failsafe 737. sn, 1918 m |
+| %20 | 1/7, failsafe 107. sn, 1049 m | 7/7, failsafe yok, **321 m** |
+| %30 | 5/7, failsafe 754. sn, 2072 m | 7/7, failsafe yok, **30,1 m** |
+| %40 | 1/7, failsafe 125. sn, 1047 m | 1/7, failsafe 107. sn, 985 m |
+| %50 | 6/7, RTL'de failsafe 1107. sn, 224 m | 3/7, failsafe 554. sn, 1439 m |
+
+Oynatılan konum hatası medyanı 03'te 8 m, 09'da 12 m; pencereler arasında
+neredeyse aynı. `results/sitl_03_<uçuş>[_bas<oran>]_hizolcum.json`.
+
+Okuma:
+
+- 10 koşunun hiçbiri 30 m ölçütünü tutmuyor. En iyisi 09 %30: 7/7, eve 30,1 m,
+  eşiğin 10 cm üstünde. Faz 28'deki "3'te 2", %5 hız varsayımına dayanıyordu;
+  ölçülmüş hızla tutmuyor.
+- 10 koşunun 8'inde son EKF varyans failsafe'i, ve bunların 3'ü GPS kesildikten
+  1-20 sn sonra. Konum hatası değil hız belirleyici: aynı konum dizisiyle hem
+  ilk saniyede hem 750. saniyede düşebiliyor.
+- Failsafe gelmeyen iki koşuda (09 %20, %30) görev tamamlanıyor; %20'de eve
+  321 m, yani EKF RTL sırasında kaymış (kesinti sonrası EKF hatası p95 316 m).
+- Hız düzgünleştirmesi tek bir seçenekle (doğrusal aradeğerleme) denendi. Daha
+  uzun pencere ya da Kalman'la düzgünleştirme denenmedi.
+
+**Sağlık bayrağı → fix_type 0** (`--saglik bayrak`, %30 penceresi). Güvenilmez
+karelerde GPS_INPUT fix_type 0 gönderiliyor (03'te karelerin %6'sı, 09'da %17'si):
+
+| rota | yalnız hAcc = σ | bayrak |
+|---|---|---|
+| 03 | 5/7, failsafe 754. sn, 2072 m | 3/7, failsafe 472. sn, 1714 m |
+| 09 | 7/7, 30,1 m | 1/7, failsafe 272. sn, 1760 m |
+
+Bayrak iki rotada da işi kötüleştiriyor. fix_type 0 gelince GPS2 de kayboluyor,
+GPS1 zaten yok; EKF birkaç saniye ölü hesapla gidip failsafe'e düşüyor.
+Bayrak 2.5'in istediği "otopilot failsafe'e geçsin" davranışını üretiyor ama
+çok erken: tek tek güvenilmez kareler için tüm görevi bitiriyor. Daha uygun
+yol, tek karede hAcc'yi büyütmek, fix_type 0'ı yalnız art arda N güvenilmez
+karede vermek; bu denenmedi.
+
+Sıradaki: (1) hız düzgünleştirmesini kuvvetlendirmek (daha uzun pencere ya da
+odometriyi IMU'dan ayrı bir filtreyle birleştirmek) ve aynı 10 koşuyu
+tekrarlamak; (2) bayrak için "art arda N kare" kuralı; (3) Faz 28 sonuçlarının
+AR(1) hızla aynı 5 pencerede tekrarı (karşılaştırmayı eşitlemek için).

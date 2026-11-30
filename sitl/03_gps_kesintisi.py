@@ -115,10 +115,15 @@ def main():
             return (float(dn), float(de), float(max(sig[i], 1.0)), False, fix)
         if a.hiz == "olcum":
             ev, sv = hiz_hata_dizisi(a.kaynak, a.bas)
+            # Kare i-1 -> i ortalama hız hatası adımın orta noktasına konur, aralar mesafeye göre
+            # doğrusal aradeğerlenir (NaN kareler atlanır). Kare başına basamak (6 sn'de 2-4 m/s
+            # sıçrama) IMU ile çelişip EKF varyans failsafe'ini tetikliyordu.
+            orta = np.r_[dist[0], (dist[:-1] + dist[1:]) / 2]
+            iyi = np.isfinite(ev[:, 0])
 
             def hiz_fn(t, yol_m):
-                i = min(int(np.searchsorted(dist, yol_m)), len(ev) - 1)
-                return (float(ev[i, 0]), float(ev[i, 1]), sv)
+                return (float(np.interp(yol_m, orta[iyi], ev[iyi, 0])),
+                        float(np.interp(yol_m, orta[iyi], ev[iyi, 1])), sv)
         oynatma = {"ucus": a.kaynak, "bas_orani": a.bas, "hiz": a.hiz, "saglik": a.saglik,
                    "guvenilmez_orani": float(np.mean(~guv)),
                    "hiz_oran": a.hiz_oran if a.hiz == "ar1" else None, "yol_km": float(dist[-1] / 1000),

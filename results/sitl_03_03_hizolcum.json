@@ -1,0 +1,115 @@
+{
+  "kaynak": "03",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "03",
+    "bas_orani": 0.3,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.06319702602230483,
+    "hiz_oran": null,
+    "yol_km": 51.71798631754557,
+    "hata_medyan_m": 8.388157537920158,
+    "hata_p95_m": 24.169605701703347,
+    "esleme_orani": 0.9330855018587361,
+    "hiz_hata_medyan_ms": 2.5696635427181844,
+    "hiz_sigma_ms": 3.64542005983929,
+    "odometri_yok_orani": 0.05762081784386617
+  },
+  "ekf_hazir_sn": 40.83011436462402,
+  "gps_kesildi_sn": 105.35413765907288,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 2071.7308674121446,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 18.487932419662364,
+  "kesinti_sonrasi_ekf_hata_p95_m": 271.6151825393614,
+  "kesinti_sonrasi_ekf_hata_max_m": 279.01792048090886,
+  "kesinti_sonrasi_yol_km": 5.914803542651202,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      754,
+      9
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      325,
+      "Reached command #2"
+    ],
+    [
+      325,
+      "Mission: 3 WP"
+    ],
+    [
+      369,
+      "Reached command #3"
+    ],
+    [
+      369,
+      "Mission: 4 WP"
+    ],
+    [
+      584,
+      "Reached command #4"
+    ],
+    [
+      584,
+      "Mission: 5 WP"
+    ],
+    [
+      628,
+      "Reached command #5"
+    ],
+    [
+      628,
+      "Mission: 6 WP"
+    ],
+    [
+      754,
+      "EKF variance"
+    ],
+    [
+      754,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      757,
+      "EKF Failsafe Cleared"
+    ],
+    [
+      853,
+      "SIM Hit ground at 0.503633 m/s"
+    ],
+    [
+      855,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}
