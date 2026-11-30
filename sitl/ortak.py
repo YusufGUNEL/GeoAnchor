@@ -184,8 +184,9 @@ class KonumKaynagi:
     yol: "gps_input" (GPS_INPUT, GPS1_TYPE=14) ya da "vision"
          (VISION_POSITION_ESTIMATE + VISION_SPEED_ESTIMATE, yerel NED).
     sabit_ofset: (kuzey, doğu) m, gerçek konuma eklenen sabit kaydırma.
-    hata_fn(t, yol_m) -> (dn, de, sigma_m, kesinti_mi): verilirse Gauss gürültünün
-         yerine geçer; t kaynak açıldığından beri saniye, yol_m uçulan yatay yol.
+    hata_fn(t, yol_m) -> (dn, de, sigma_m, kesinti_mi[, fix_type]): verilirse Gauss
+         gürültünün yerine geçer; t kaynak açıldığından beri saniye, yol_m uçulan yatay
+         yol. fix_type (varsayılan 3) GPS_INPUT'a olduğu gibi gider; 0 = "konum yok".
     gps_id: GPS_INPUT'un hangi GPS örneğine gittiği (0 = GPS1, 1 = GPS2).
 
     hz gönderim hızı, olcum_hz GeoAnchor ölçüm hızı: gürültü örneği olcum_hz'de
@@ -198,7 +199,7 @@ class KonumKaynagi:
                  sigma_m: float = 0.0, sabit_ofset=(0.0, 0.0), origin=None,
                  hata_fn=None, seed: int = 0, instance: int = 0, olcum_hz: float = 2.0,
                  gps_id: int = 0, uydu: int = 12, hiz_gonder: bool = True,
-                 hiz_oran: float = 0.0, hiz_tau: float = 20.0):
+                 hiz_oran: float = 0.0, hiz_tau: float = 20.0, hiz_hata_fn=None):
         import threading
         import numpy as np
         self.np = np
@@ -211,6 +212,9 @@ class KonumKaynagi:
         # hiz_oran > 0: hıza 1σ = max(0,5 m/s, oran·|v|) gürültü (odometri hızı), zamanla ilişkili
         self.hiz_oran, self.hiz_tau = hiz_oran, hiz_tau
         self._hiz_hata = (0.0, 0.0, 0.0)
+        # hiz_hata_fn(t, yol_m) -> (evn, eve, sigma) m/s: ölçülmüş odometri hız hatası;
+        # verilirse AR(1) modelinin yerine geçer, evn NaN = odometri yok (yatay hız gönderilmez)
+        self.hiz_hata_fn = hiz_hata_fn
         self.olcum_hz = olcum_hz
         self._hata = (0.0, 0.0, 0.0, False)       # (dn, de, sigma, kesinti)
         self._sonraki_olcum = 0.0
@@ -270,7 +274,9 @@ class KonumKaynagi:
                 sig = self.sigma
                 self._hata = (self.rng.normal(0, sig / np.sqrt(2)),
                               self.rng.normal(0, sig / np.sqrt(2)), sig, False)
-            if self.hiz_oran > 0 and b is not None and a[0] > b[0]:
+            if self.hiz_hata_fn is not None:
+                self._hiz_hata = self.hiz_hata_fn(now - self.t0, self.yol_m)
+            elif self.hiz_oran > 0 and b is not None and a[0] > b[0]:
                 v = dist_m(b[1], b[2], a[1], a[2]) / (a[0] - b[0])
                 sv = max(0.5, self.hiz_oran * v)
                 # AR(1), τ = hiz_tau sn: odometri hız hatası yavaş değişir (ölçek, yön sapması);
@@ -280,7 +286,8 @@ class KonumKaynagi:
                 q = sv * math.sqrt(1 - r * r)
                 self._hiz_hata = (r * self._hiz_hata[0] + self.rng.normal(0, q),
                                   r * self._hiz_hata[1] + self.rng.normal(0, q), sv)
-        hn, he, sig, kesinti = self._hata
+        hn, he, sig, kesinti = self._hata[:4]
+        fix = self._hata[4] if len(self._hata) > 4 else 3
         if kesinti:
             self.gonderilen.append((now, float("nan"), float("nan"), sig, True))
             return
@@ -290,7 +297,9 @@ class KonumKaynagi:
         if b is not None and a[0] > b[0]:
             vn = (a[1] - b[1]) * 111_320.0 / (a[0] - b[0])
             ve = (a[2] - b[2]) * 111_320.0 * math.cos(math.radians(a[1])) / (a[0] - b[0])
-        vn, ve = vn + self._hiz_hata[0], ve + self._hiz_hata[1]
+        hiz_yok = not math.isfinite(self._hiz_hata[0])
+        if not hiz_yok:
+            vn, ve = vn + self._hiz_hata[0], ve + self._hiz_hata[1]
         self.gonderilen.append((now, lat, lon, sig, False))
         M = mavutil.mavlink
         if self.yol == "gps_input":
@@ -298,11 +307,11 @@ class KonumKaynagi:
             week, tow_ms = int(gps_s // 604800), int((gps_s % 604800) * 1000)
             hacc = max(sig, 0.5)
             ign = M.GPS_INPUT_IGNORE_FLAG_VEL_VERT
-            if not self.hiz_gonder:
+            if not self.hiz_gonder or hiz_yok:
                 ign |= M.GPS_INPUT_IGNORE_FLAG_VEL_HORIZ
             self.m.mav.gps_input_send(
                 int(now * 1e6), self.gps_id, ign,
-                tow_ms, week, 3, int(lat * 1e7), int(lon * 1e7), self.alt,
+                tow_ms, week, fix, int(lat * 1e7), int(lon * 1e7), self.alt,
                 1.0, 1.0, vn, ve, 0.0, max(0.5, self._hiz_hata[2]), hacc, 2.0, self.uydu)
         else:
             on, oe = self.origin

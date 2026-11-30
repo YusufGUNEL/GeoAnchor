@@ -48,15 +48,36 @@ def hata_dizisi(fid: str, bas_orani: float = 0.3):
     z = np.load(ROOT / "results" / f"20_flight_{fid}_xfeatlg_ne.npz")
     hm = HealthMonitor()
     sig = np.full(len(z["err"]), np.nan)
+    guv = np.ones(len(z["err"]), bool)
     for i in range(len(sig)):
         a = b = None
         if i > 0 and np.isfinite(z["odo_dn"][i - 1]):
             a, b = float(z["odo_dn"][i - 1]), float(z["odo_de"][i - 1])
         if np.all(np.isfinite(z["cov"][i])):
-            sig[i] = hm.update(z["cov"][i], bool(z["measured"][i]), a, b)["sigma_m"]
+            r = hm.update(z["cov"][i], bool(z["measured"][i]), a, b)
+            sig[i], guv[i] = r["sigma_m"], r["guvenilir"]
     dist = z["dist"] - z["dist"][int(bas_orani * len(sig))]
     k = int(bas_orani * len(sig))
-    return dist[k:], z["err_ne"][k:], sig[k:], z["measured"][k:]
+    return dist[k:], z["err_ne"][k:], sig[k:], z["measured"][k:], guv[k:]
+
+
+def hiz_hata_dizisi(fid: str, bas_orani: float = 0.3):
+    """Ölçülmüş odometri hız hatası (m/s, kuzey/doğu): (odometri adımı - gerçek adım) / Δt.
+
+    Kare i-1 -> i adımının hatası kare i'ye yazılır; odometri tutmayan karede NaN.
+    σ = bütün uçuştaki |hata|'nın %68'liği (sabit, sAcc olarak gönderilir).
+    """
+    from src import paths
+    from src.flight import load_flight
+    d = load_flight(str(paths.FULL), fid).df
+    z = np.load(ROOT / "results" / f"20_flight_{fid}_xfeatlg_ne.npz")
+    dt = np.diff(d["t_s"].values)
+    ev = np.full((len(d), 2), np.nan)
+    ev[1:, 0] = (z["odo_dn"] - np.diff(d["north_m"].values)) / dt
+    ev[1:, 1] = (z["odo_de"] - np.diff(d["east_m"].values)) / dt
+    mag = np.hypot(*ev.T)
+    k = int(bas_orani * len(d))
+    return ev[k:], float(np.nanpercentile(mag, 68))
 
 
 def main():
@@ -64,29 +85,49 @@ def main():
     ap.add_argument("--kaynak", default="03", help="03, 09 (uçuş hata dizisi) ya da yok")
     ap.add_argument("--bas", type=float, default=0.3,
                     help="hata dizisinin başladığı kare oranı (0,3 = uçuşun %%30'u)")
+    ap.add_argument("--hiz", default="ar1", choices=["ar1", "olcum"],
+                    help="hız hatası: ar1 (--hiz-oran, τ 20 sn) ya da olcum (uçuşun gerçek odometri hatası)")
+    ap.add_argument("--saglik", default="sigma", choices=["sigma", "bayrak"],
+                    help="sigma: yalnız hAcc = σ; bayrak: güvenilmez karede fix_type 0 gönderilir")
     ap.add_argument("--hiz-oran", type=float, default=0.05,
                     help="gönderilen hıza 1σ = oran·|v| gürültü (odometri hızı); 0 = kusursuz hız")
     a = ap.parse_args()
     ad = a.kaynak if a.bas == 0.3 or a.kaynak == "yok" else f"{a.kaynak}_bas{a.bas:g}"
     if a.hiz_oran != 0.05 and a.kaynak != "yok":
         ad += f"_hiz{a.hiz_oran:g}"
+    if a.hiz == "olcum" and a.kaynak != "yok":
+        ad += "_hizolcum"
+    if a.saglik == "bayrak" and a.kaynak != "yok":
+        ad += "_bayrak"
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
-    hata_fn, oynatma = None, None
+    hata_fn, hiz_fn, oynatma = None, None, None
     if not yok:
-        dist, ene, sig, meas = hata_dizisi(a.kaynak, a.bas)
+        dist, ene, sig, meas, guv = hata_dizisi(a.kaynak, a.bas)
 
         def hata_fn(t, yol_m):
             i = min(int(np.searchsorted(dist, yol_m)), len(dist) - 1)
             dn, de = ene[i]
             if not np.isfinite(dn):
                 return (0.0, 0.0, 50.0, True)
-            return (float(dn), float(de), float(max(sig[i], 1.0)), False)
-        oynatma = {"ucus": a.kaynak, "bas_orani": a.bas, "hiz_oran": a.hiz_oran, "yol_km": float(dist[-1] / 1000),
+            fix = 0 if a.saglik == "bayrak" and not guv[i] else 3
+            return (float(dn), float(de), float(max(sig[i], 1.0)), False, fix)
+        if a.hiz == "olcum":
+            ev, sv = hiz_hata_dizisi(a.kaynak, a.bas)
+
+            def hiz_fn(t, yol_m):
+                i = min(int(np.searchsorted(dist, yol_m)), len(ev) - 1)
+                return (float(ev[i, 0]), float(ev[i, 1]), sv)
+        oynatma = {"ucus": a.kaynak, "bas_orani": a.bas, "hiz": a.hiz, "saglik": a.saglik,
+                   "guvenilmez_orani": float(np.mean(~guv)),
+                   "hiz_oran": a.hiz_oran if a.hiz == "ar1" else None, "yol_km": float(dist[-1] / 1000),
                    "hata_medyan_m": float(np.nanmedian(np.hypot(*ene.T))),
                    "hata_p95_m": float(np.nanpercentile(np.hypot(*ene.T), 95)),
                    "esleme_orani": float(np.mean(meas))}
+        if hiz_fn is not None:
+            oynatma.update({"hiz_hata_medyan_ms": float(np.nanmedian(np.hypot(*ev.T))),
+                            "hiz_sigma_ms": sv, "odometri_yok_orani": float(np.mean(np.isnan(ev[:, 0])))})
 
     s = Sitl(HOME, speedup=1, params=prm)
     src = None
@@ -96,7 +137,7 @@ def main():
     try:
         if not yok:
             src = KonumKaynagi("gps_input", gecikme_s=0.2, hata_fn=hata_fn, gps_id=1, uydu=6,
-                               hiz_oran=a.hiz_oran)
+                               hiz_oran=a.hiz_oran, hiz_hata_fn=hiz_fn)
         out["ekf_hazir_sn"] = s.wait_ekf_ok(timeout=120)
         wps = [offset_latlon(HOME[0], HOME[1], n, e) + (ALT,) for n, e in ROTA]
         s.upload_mission(wps)
