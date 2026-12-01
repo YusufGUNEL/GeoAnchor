@@ -772,8 +772,8 @@ vehicle was standing still. The EKF saw a drift that was not there, the
 position controller commanded ~27° of roll on the ground, and the land detector
 treated that as still flying. A stationary camera would report ~0 velocity, so
 `--durgun` scales the error with speed (below 1 m/s, which also covers corners).
-With it, measured velocity and the widened gate, **7 of 7 runs so far succeed**,
-all landing and disarming within 18.2 m of home; three windows are still to run.
+With it, measured velocity and the widened gate, **9 of 9 runs so far succeed**,
+all landing and disarming within 18.2 m of home; one window is still to run.
 The EKF still drifts 200–270 m (p95) mid-route in four of them before
 GeoAnchor's position pulls it back, so the landing is good and the path is not.
 
