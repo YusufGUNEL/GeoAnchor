@@ -108,6 +108,8 @@ def main():
                     help="--hiz olcum ile: odometri hızının kayan ortalama penceresi (sn, veri zamanı)")
     ap.add_argument("--bayrak-n", type=int, default=1,
                     help="--saglik bayrak ile: fix_type 0 için art arda kaç güvenilmez kare")
+    ap.add_argument("--vel-gate", type=int, default=0,
+                    help="EK3_VEL_I_GATE (varsayılan 500); failsafe'i hız inovasyon oranı ≥ 1,6 tetikliyor")
     ap.add_argument("--hiz-oran", type=float, default=0.05,
                     help="gönderilen hıza 1σ = oran·|v| gürültü (odometri hızı); 0 = kusursuz hız")
     a = ap.parse_args()
@@ -118,9 +120,13 @@ def main():
         ad += "_hizolcum" + (f"_p{a.hiz_pencere:g}" if a.hiz_pencere > 0 else "")
     if a.saglik == "bayrak" and a.kaynak != "yok":
         ad += "_bayrak" + (f"_n{a.bayrak_n}" if a.bayrak_n > 1 else "")
+    if a.vel_gate:
+        ad += f"_vg{a.vel_gate}"
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
+    if a.vel_gate:
+        prm["EK3_VEL_I_GATE"] = a.vel_gate
     hata_fn, hiz_fn, oynatma = None, None, None
     if not yok:
         dist, ene, sig, meas, guv = hata_dizisi(a.kaynak, a.bas)
@@ -176,10 +182,11 @@ def main():
         s.mode("AUTO")
         reached, truth, ekf = set(), None, None
         kesildi, t_kes, landed, mode_log = False, None, False, []
+        ekf_d = []         # (t, hız, yatay konum, dikey konum, pusula varyans oranı, bayraklar)
         t0 = time.time()
         while time.time() - t0 < 1800:
             msg = s.recv(["MISSION_ITEM_REACHED", "GLOBAL_POSITION_INT", "SIMSTATE",
-                          "HEARTBEAT", "STATUSTEXT"], 2)
+                          "HEARTBEAT", "STATUSTEXT", "EKF_STATUS_REPORT"], 2)
             if msg is None:
                 continue
             ty = msg.get_type()
@@ -188,6 +195,9 @@ def main():
             elif ty == "GLOBAL_POSITION_INT" and truth is not None:
                 ekf = (msg.lat / 1e7, msg.lon / 1e7)
                 iz.append((time.time() - t0, *truth, *ekf, kesildi, msg.relative_alt / 1000))
+            elif ty == "EKF_STATUS_REPORT":
+                ekf_d.append((time.time() - t0, msg.velocity_variance, msg.pos_horiz_variance,
+                              msg.pos_vert_variance, msg.compass_variance, msg.flags))
             elif ty == "MISSION_ITEM_REACHED":
                 if msg.seq not in reached:
                     print(f"  görev noktası {msg.seq} ({time.time() - t0:.0f} sn)", flush=True)
@@ -212,6 +222,12 @@ def main():
         e = np.array([dist_m(r[1], r[2], r[3], r[4]) for r in iz])
         after = A[:, 5] > 0
         land_d = dist_m(HOME[0], HOME[1], *truth)
+        D = np.array(ekf_d, float).reshape(-1, 6)
+        # failsafe'ten (LAND, mod 9) önceki 10 sn'de her varyans oranının en büyüğü; eşik FS_EKF_THRESH 0,8
+        t_fs = next((t for t, m in mode_log if m == 9), None)
+        w = (D[:, 0] >= t_fs - 10) & (D[:, 0] <= t_fs) if t_fs is not None else D[:, 0] > (t_kes or 0)
+        ekf_ozet = ({k: float(D[w, j].max()) for j, k in enumerate(["hiz", "konum_yatay", "konum_dikey",
+                                                                     "pusula"], 1)} if w.any() else None)
         out.update({
             "gps_kesildi_sn": t_kes, "ulasilan": sorted(reached), "gorev_noktasi": len(wps),
             "indi_ve_disarm": landed, "inis_eve_uzaklik_m": land_d,
@@ -220,9 +236,10 @@ def main():
             "kesinti_sonrasi_ekf_hata_max_m": float(np.max(e[after])) if after.any() else None,
             "kesinti_sonrasi_yol_km": float(sum(dist_m(*A[i - 1, 1:3], *A[i, 1:3])
                                                 for i in range(1, len(A)) if A[i, 5]) / 1000),
-            "mod_gecmisi": mode_log, "statustext": msgs[-40:],
+            "mod_gecmisi": mode_log,
+            "ekf_varyans_max": ekf_ozet, "ekf_varyans_pencere": "failsafe oncesi 10 sn" if t_fs else "kesinti sonrasi", "statustext": msgs[-40:],
             "basarili": bool(landed and len(reached) >= len(wps) and land_d < BASARI_M)})
-        np.savez(ROOT / "results" / f"sitl_03_{ad}.npz", iz=A, ekf_hata=e)
+        np.savez(ROOT / "results" / f"sitl_03_{ad}.npz", iz=A, ekf_hata=e, ekf_durum=D)
     finally:
         if src is not None:
             src.close()

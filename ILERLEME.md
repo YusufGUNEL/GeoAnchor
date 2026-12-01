@@ -1745,3 +1745,49 @@ Sıradaki: (1) failsafe'in kaynağını ayırmak: GPS_INPUT'ta hızı yok sayıl
 alan olarak göndermek (yalnız konum) ve hız sAcc'sini kare kare ölçülen hataya
 göre vermek; (2) RTL sonrası disarm olmamasının nedeni; (3) 2.1 tam yol (WSL +
 Gazebo) için onay.
+
+## Faz 31 — Failsafe'in kökü: EKF hız inovasyonu; EK3_VEL_I_GATE 1000 (2026-12-01)
+
+`sitl/03_gps_kesintisi.py` artık EKF_STATUS_REPORT'u kaydediyor (hız / yatay
+konum / dikey konum / pusula varyans oranları, bayraklar; npz'de `ekf_durum`,
+JSON'da `ekf_varyans_max`). Failsafe varsa pencere failsafe öncesi son 10 sn,
+yoksa kesinti sonrası tümü.
+
+**Kök.** Ölçülmüş hızla 03 %40 (kapı 500, `results/sitl_03_03_bas0.4_hizolcum_ekfdurum.json`):
+failsafe 125. sn'de, öncesindeki 10 sn'de hız oranı ≥ 1,6 (= 2 × FS_EKF_THRESH),
+konum ve pusula oranları düşük. Failsafe'i tek başına hız inovasyonu tetikliyor.
+
+**Kapıyı genişletmek (`--vel-gate 1000`, EK3_VEL_I_GATE 500 → 1000)**, ölçülmüş
+aradeğerli hız, 5 pencere:
+
+| pencere | uçuş 03 | uçuş 09 |
+|---|---|---|
+| %10 | 3/7, failsafe 396. sn, 2211 m (hız oranı 1,68) | 6/7 + RTL, 31,8 m'de yere değdi, disarm yok |
+| %20 | 6/7 + RTL, 27,0 m'de yere değdi, disarm yok | 7/7, 318 m |
+| %30 | 6/7 + RTL, 12,4 m'de yere değdi, disarm yok | 7/7, 31,6 m |
+| %40 | 7/7, **4,7 m** | 6/7 + RTL, 42,4 m'de yere değdi, disarm yok |
+| %50 | geçersiz (aşağıda) | 7/7, **4,5 m** |
+
+`results/sitl_03_<uçuş>[_bas<oran>]_hizolcum_vg1000.json` (%30 dosya adında
+`bas` yok). 03 %50 geçersiz: araç ilk görev noktasına (GPS hâlâ açık) ancak
+1327. sn'de vardı, GPS kesintiden sonra döngü sınırına yalnız ~470 sn kaldı.
+Nedeni incelenmedi; ilk bacakta GPS1 + GPS2 birlikteyken takılmış.
+
+Okuma:
+
+- Failsafe 9 geçerli koşudan 1'inde (kapı 500'de ölçülmüş hızla 10'da 8).
+  Kök doğru: kapı genişleyince EKF hız ölçümünü reddedip failsafe'e düşmüyor.
+- Ama başarı gelmiyor: katı ölçütle 2/9 (Faz 29 aynı hızla 0/10, AR(1) %5 ile
+  Faz 30'da 5/10). Eve ≤ 30 m yere değme 4/9, ≤ 45 m 7/9.
+- Kesinti sonrası EKF hatası p95 çoğu koşuda 160-320 m: araç düşmüyor ama yolda
+  yüzlerce metre sapıp sonra GeoAnchor konumuyla geri toparlanıyor. 09 %20'de
+  toparlanma iniş öncesine yetişmedi (318 m).
+- Kapı genişletmek bir ayar, çözüm değil: EKF kötü hız ölçümünü daha az
+  reddettiği için konum sapıyor. Hız ölçümünün kendisi düzelmeden (ya da hiç
+  verilmeden) katı ölçüt AR(1) düzeyine çıkmıyor.
+- RTL sonrası disarm olmaması 4 koşuyu daha katı ölçütün dışında bırakıyor ve her
+  koşuyu 1800 sn'ye uzatıyor. Faz 30'daki gibi; hâlâ incelenmedi.
+
+Sıradaki: (1) disarm olmamasının nedeni; (2) GPS_INPUT'u hızsız göndermek
+(hız alanı yok sayılan) ve kapı 500 ile denemek; (3) 03 %50'nin ilk bacakta
+takılması; (4) 2.1 tam yol (WSL + Gazebo) için onay.
