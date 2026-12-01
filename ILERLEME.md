@@ -1850,3 +1850,70 @@ saat geri kalmadı. Bir kopya ~14 MB + betik ~100 MB RAM, işlemci %11.
 
 Sıradaki: kalan 3 pencere + 03 %50 tekrarı; her rotada çok tohum (paralel);
 kapı 500 + `--durgun` (kapı genişletmeye gerek kaldı mı?); hızsız GPS_INPUT.
+
+## Faz 33 — Hızsız GPS_INPUT: EKF yalnız konum görünce 20 pencerede 17 başarı (2026-12-01)
+
+Faz 29-32'nin ortak sonucu: darboğaz otopilota verilen hız. Faz 28'deki "hızsız"
+deneme (kesintiden 3 sn sonra failsafe) adil değildi: GPS_INPUT'ta hız yok
+sayılıyordu ama EKF'nin hız kaynağı hâlâ GPS'ti (EK3_SRC1_VELXY=3). Bu fazda
+`--hizsiz`: GPS_INPUT'ta yatay hız yok sayılıyor **ve** EK3_SRC1_VELXY=0,
+EK3_SRC1_VELZ=0. EKF hızı yalnız IMU ile konum farklarından çıkarıyor. Kapı
+varsayılan (500).
+
+**Önce bir test düzeneği hatası.** 16-18 SITL kopyası aynı anda koşunca simülasyon
+saati duvar saatinin gerisinde kalıyor (ilk görev noktası 105 yerine 132. sn).
+`KonumKaynagi` hızı "konum farkı / duvar saati" ile hesapladığı için gönderilen
+hız o oranda düşük çıkıyordu (~%20, 15 m/s'de ~3 m/s sahte hata). İlk dalga bu
+yüzden atıldı. Düzeltme (`sitl/ortak.py`): SYSTEM_TIME.time_boot_ms'den 5 sn
+pencerede simülasyon/duvar oranı ölçülüyor; hız ve gecikme simülasyon saatine
+çevriliyor. Oran sonuçta `sim_saat_orani_min` olarak kaydediliyor (18 kopyada en
+düşük 5 sn pencere ~0,15). Kontrol: aynı ayarla 03 %30 9,2 → 9,0 m, 09 %30
+16,0 → 19,6 m; düzeltilmiş betik önceki sonuçları yeniden üretiyor. Faz 32'nin
+5 kopyalı koşuları gecikmesizdi (105. sn), onlar geçerli.
+
+03 %25 penceresi hiç arm olmuyor (iki kopyada denendi): dizi 288 m hatayla
+başlıyor, yerde GPS1-GPS2 tutarsızlığı arm öncesi kontrolde takılıyor. Yerine
+%27 koşuldu.
+
+Uçuş 03 ve 09, 10'ar başlangıç penceresi (%10-%55), `--hiz olcum --durgun 1`
+(`results/sitl_03_<uçuş>[_bas<oran>]_hizolcum_...json`):
+
+| GPS_INPUT'taki hız | EKF hız kapısı | katı başarı | failsafe |
+|---|---|---|---|
+| ölçülmüş odometri hızı | 500 (varsayılan) | 1/10 | 9/10 |
+| ölçülmüş odometri hızı | 1000 | 15/20 | 1/20 |
+| **yok (EKF hız kaynağı kapalı)** | 500 (varsayılan) | **17/20** | **0/20** |
+
+Hızsız, pencere başına (eve uzaklık, m; hepsi 7/7 nokta ve disarm):
+
+| pencere | %10 | %15 | %20 | %25/27* | %30 | %35 | %40 | %45 | %50 | %55 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| uçuş 03 | 16,2 | 4,8 | 20,9 | 17,6* | 8,9 | 6,0 | 6,7 | 9,2 | 6,2 | 6,2 |
+| uçuş 09 | 6,9 | 7,4 | 146,3 | 5,8 | 17,3 | 13,7 | 6,1 | 40,7 | 6,5 | 195,1 |
+
+Ölçülmüş hız + kapı 1000, aynı pencereler: 03'te %45 failsafe (kesinti anında
+5,5 m/s hız hatası; düzeltmeden önce ve sonra aynı), %55 31,3 m; 09'da %20
+328,7 m, %45 54,8 m (duvar saati sınırına takıldı, disarm yok), %55 178,0 m.
+
+Okuma:
+
+- Hızsız konum, ölçülmüş hızlı her ayardan iyi: 20 koşuda hiç failsafe yok,
+  kapı genişletmeye gerek yok. Kötü bir hız ölçümü, hiç olmamasından kötü.
+- Tutmayan 3 koşunun üçü de uçuş 09'da ve üçü de aynı biçimde: görev tamam,
+  failsafe yok, ama dönüşte EKF kayıyor (eve 41-195 m). 09 %20 ve %55 ölçülmüş
+  hızla da tutmuyordu (329 ve 178 m); bu pencerelerde dönüş yolundaki GeoAnchor
+  hatası belirleyici.
+- Yoldaki doğruluk düzelmedi: kesinti sonrası EKF hatası p95 20 koşunun 12'sinde 216-324 m.
+  Bu, oynatılan dizinin yeniden çapa sıçramalarından (p95 ~300 m) geliyor; EKF
+  hızsız olunca konumu daha yakından izliyor. İniş iyi, yol değil (Faz 32 ile aynı).
+- Kapı 500 + `--durgun` 1/10: `--durgun` ölçülmüş hızda kapı genişletmeyi
+  gereksiz kılmıyor.
+- Tek tohum hâlâ geçerli: hata dizisi deterministik, çeşitlilik pencereden geliyor.
+
+2.5 kontrolü (3 rotanın en az 2'sinde görev + eve ≤ 30 m) bu düzenekte hızsız
+yolla tutuyor: 03'te 10/10, 09'da 7/10. Kamera (2.3/2.4) ve zayıf rotada sağlık
+bayrağı → failsafe bağlantısı eksik.
+
+Sıradaki: 09'un dönüş kaymasını incelemek (σ/hAcc'nin yeniden çapa
+sıçramalarında yeterince büyümemesi mi?); hızsız yolu README'ye ana sonuç olarak
+taşımak; 2.1 tam yol (WSL + Gazebo) için onay.

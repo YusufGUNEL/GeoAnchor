@@ -1,0 +1,178 @@
+{
+  "kaynak": "09",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "09",
+    "bas_orani": 0.1,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.1536231884057971,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 69.73412855611912,
+    "hata_medyan_m": 11.811061341519558,
+    "hata_p95_m": 149.25192754427056,
+    "esleme_orani": 0.7811594202898551,
+    "hiz_hata_medyan_ms": 2.4637715151167154,
+    "hiz_sigma_ms": 3.329970554125423,
+    "odometri_yok_orani": 0.007246376811594203
+  },
+  "ekf_hazir_sn": 40.80028581619263,
+  "sim_saat_orani_min": 0.8919398350586075,
+  "gps_kesildi_sn": 105.33681011199951,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1922.5638835580373,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 19.515668007002393,
+  "kesinti_sonrasi_ekf_hata_p95_m": 233.9079303605022,
+  "kesinti_sonrasi_ekf_hata_max_m": 287.73572689508654,
+  "kesinti_sonrasi_yol_km": 5.902345774072156,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      737,
+      9
+    ]
+  ],
+  "ekf_varyans_max": {
+    "hiz": 1.7681925296783447,
+    "konum_yatay": 0.11326362937688828,
+    "konum_dikey": 0.03412441164255142,
+    "pusula": 0.03969606012105942
+  },
+  "ekf_varyans_pencere": "failsafe oncesi 10 sn",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      319,
+      "Reached command #2"
+    ],
+    [
+      319,
+      "Mission: 3 WP"
+    ],
+    [
+      362,
+      "Reached command #3"
+    ],
+    [
+      362,
+      "Mission: 4 WP"
+    ],
+    [
+      424,
+      "Vibration compensation ON"
+    ],
+    [
+      456,
+      "Vibration compensation OFF"
+    ],
+    [
+      545,
+      "Vibration compensation ON"
+    ],
+    [
+      565,
+      "Vibration compensation OFF"
+    ],
+    [
+      610,
+      "Reached command #4"
+    ],
+    [
+      610,
+      "Mission: 5 WP"
+    ],
+    [
+      643,
+      "Vibration compensation ON"
+    ],
+    [
+      643,
+      "Vibration compensation OFF"
+    ],
+    [
+      660,
+      "Reached command #5"
+    ],
+    [
+      660,
+      "Mission: 6 WP"
+    ],
+    [
+      692,
+      "Vibration compensation ON"
+    ],
+    [
+      714,
+      "Vibration compensation OFF"
+    ],
+    [
+      733,
+      "Vibration compensation ON"
+    ],
+    [
+      735,
+      "EKF3 lane switch 1"
+    ],
+    [
+      735,
+      "EKF primary changed:1"
+    ],
+    [
+      737,
+      "EKF variance"
+    ],
+    [
+      737,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      740,
+      "EKF Failsafe Cleared"
+    ],
+    [
+      763,
+      "Vibration compensation OFF"
+    ],
+    [
+      836,
+      "SIM Hit ground at 0.501128 m/s"
+    ],
+    [
+      838,
+      "Disarming motors"
+    ],
+    [
+      838,
+      "EKF primary changed:0"
+    ]
+  ],
+  "basarili": false
+}

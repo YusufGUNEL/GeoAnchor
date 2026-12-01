@@ -116,6 +116,9 @@ def main():
                     help="m/s; > 0 ise hız hatası min(1, |v|/durgun) ile ölçeklenir (duran araçta ~0)")
     ap.add_argument("--hiz-oran", type=float, default=0.05,
                     help="gönderilen hıza 1σ = oran·|v| gürültü (odometri hızı); 0 = kusursuz hız")
+    ap.add_argument("--hizsiz", action="store_true",
+                    help="GPS_INPUT'ta yatay hız yok sayılır ve EKF hız kaynağı kapatılır "
+                         "(EK3_SRC1_VELXY=0, VELZ=0): EKF yalnız konum görür")
     a = ap.parse_args()
     ad = a.kaynak if a.bas == 0.3 or a.kaynak == "yok" else f"{a.kaynak}_bas{a.bas:g}"
     if a.hiz_oran != 0.05 and a.kaynak != "yok":
@@ -128,11 +131,15 @@ def main():
         ad += f"_vg{a.vel_gate}"
     if a.durgun > 0:
         ad += f"_dur{a.durgun:g}"
+    if a.hizsiz:
+        ad += "_hizsizsrc0"
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
     if a.vel_gate:
         prm["EK3_VEL_I_GATE"] = a.vel_gate
+    if a.hizsiz:
+        prm.update({"EK3_SRC1_VELXY": 0, "EK3_SRC1_VELZ": 0})
     hata_fn, hiz_fn, oynatma = None, None, None
     if not yok:
         dist, ene, sig, meas, guv = hata_dizisi(a.kaynak, a.bas)
@@ -181,6 +188,7 @@ def main():
         if not yok:
             src = KonumKaynagi("gps_input", gecikme_s=0.2, hata_fn=hata_fn, gps_id=1, uydu=6,
                                hiz_oran=a.hiz_oran, hiz_hata_fn=hiz_fn, durgun_v=a.durgun,
+                               hiz_gonder=not a.hizsiz,
                                instance=a.kopya)
         out["ekf_hazir_sn"] = s.wait_ekf_ok(timeout=120)
         wps = [offset_latlon(HOME[0], HOME[1], n, e) + (ALT,) for n, e in ROTA]
@@ -236,6 +244,7 @@ def main():
         ekf_ozet = ({k: float(D[w, j].max()) for j, k in enumerate(["hiz", "konum_yatay", "konum_dikey",
                                                                      "pusula"], 1)} if w.any() else None)
         out.update({
+            "sim_saat_orani_min": src.sim_oran_min if src is not None else None,
             "gps_kesildi_sn": t_kes, "ulasilan": sorted(reached), "gorev_noktasi": len(wps),
             "indi_ve_disarm": landed, "inis_eve_uzaklik_m": land_d,
             "kesinti_sonrasi_ekf_hata_medyan_m": float(np.median(e[after])) if after.any() else None,

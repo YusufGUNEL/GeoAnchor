@@ -1,0 +1,135 @@
+{
+  "kaynak": "03",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "03",
+    "bas_orani": 0.5,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.0390625,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 36.80442426558149,
+    "hata_medyan_m": 7.946134884714051,
+    "hata_p95_m": 20.398347975550514,
+    "esleme_orani": 0.9583333333333334,
+    "hiz_hata_medyan_ms": 2.424442587550599,
+    "hiz_sigma_ms": 3.64542005983929,
+    "odometri_yok_orani": 0.0546875
+  },
+  "ekf_hazir_sn": 40.77096438407898,
+  "sim_saat_orani_min": 0.9100720567921183,
+  "gps_kesildi_sn": 105.38185620307922,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 290.6138046509588,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 11.259076907034434,
+  "kesinti_sonrasi_ekf_hata_p95_m": 40.86088912737546,
+  "kesinti_sonrasi_ekf_hata_max_m": 94.6669506321949,
+  "kesinti_sonrasi_yol_km": 9.44152339471072,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      1107,
+      9
+    ]
+  ],
+  "ekf_varyans_max": {
+    "hiz": 1.7737756967544556,
+    "konum_yatay": 0.07075576484203339,
+    "konum_dikey": 0.006544147152453661,
+    "pusula": 0.04547746852040291
+  },
+  "ekf_varyans_pencere": "failsafe oncesi 10 sn",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      318,
+      "Reached command #2"
+    ],
+    [
+      318,
+      "Mission: 3 WP"
+    ],
+    [
+      361,
+      "Reached command #3"
+    ],
+    [
+      361,
+      "Mission: 4 WP"
+    ],
+    [
+      576,
+      "Reached command #4"
+    ],
+    [
+      576,
+      "Mission: 5 WP"
+    ],
+    [
+      621,
+      "Reached command #5"
+    ],
+    [
+      621,
+      "Mission: 6 WP"
+    ],
+    [
+      838,
+      "Reached command #6"
+    ],
+    [
+      838,
+      "Mission: 7 RTL"
+    ],
+    [
+      1107,
+      "EKF variance"
+    ],
+    [
+      1107,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      1117,
+      "EKF Failsafe Cleared"
+    ],
+    [
+      1207,
+      "SIM Hit ground at 0.503096 m/s"
+    ],
+    [
+      1209,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}

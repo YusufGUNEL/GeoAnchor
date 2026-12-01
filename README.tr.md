@@ -744,6 +744,8 @@ aynı oynatılan konum hatalarını kullanıyor:
 | gerçek + yavaş değişen hata, σ = %5·\|v\| (varsayılan model) | 5/10 | 9/10 |
 | uçuşun ölçülmüş odometri hızı (2-2,5 m/s hata) | 0/10 | 0/10 |
 | ölçülmüş, EKF hız kapısı 500 → 1000 | 2/9 | 4/9 |
+| ölçülmüş, kapı 1000, aşağıdaki düzeltmeyle (20 pencere) | 15/20 | 15/20 |
+| **hiç: EKF hız kaynağı kapalı, varsayılan kapı (20 pencere)** | **17/20** | **17/20** |
 
 İlk satır benim seçtiğim bir model, ölçüm değil. GeoAnchor'ın kendi odometrisinin
 gerçekten ürettiği hızla 10 koşunun 8'i EKF failsafe'iyle bitiyor.
@@ -764,7 +766,24 @@ dönüşte kaymış, düzeltmesiz koşuda da öyleydi.
 EKF yine de dördünde yolda 200-270 m (p95) sapıyor, sonra GeoAnchor'ın konumu onu
 geri çekiyor: iniş iyi, yoldaki doğruluk değil.
 
-Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-32).
+**Hiç hız göndermemek en iyisi.** `GPS_INPUT` yalnız konum taşıyıp EKF'nin hız
+kaynağı kapatılınca (`EK3_SRC1_VELXY=0`, `--hizsiz`) EKF hızı IMU'dan ve konum
+düzeltmelerinden çıkarıyor. Her rotada 10 başlangıç penceresinde, varsayılan
+kapıyla **20 koşunun 17'si başarılı ve hiçbiri EKF failsafe'ine düşmüyor**:
+rota 03 10/10, rota 09 7/10, eve 4,8-20,9 m. Tutmayan üçü de rota 09'da ve
+hepsi aynı: görev tamamlanıyor, sonra EKF dönüşte kayıyor ve araç eve 41-195 m
+uzağa iniyor. Ölçülmüş hızla varsayılan kapı 10 koşunun 9'unda failsafe'e
+düşüyor. Kötü bir hız ölçümü, hiç olmamasından kötü. Yoldaki hata değişmedi:
+20 koşunun 12'sinde EKF yine 216-324 m (p95) sapıyor, GeoAnchor'ın yeniden
+çapa sıçramalarını izleyerek.
+
+Bununla ikinci bir düzenek düzeltmesi geldi: 16-18 SITL kopyası paralelken
+simülatör duvar saatinden yavaş işliyor, oynatma da hızı duvar saatine göre
+hesapladığı için ~%20 düşük hız gönderiyordu. Hız artık simülatörün kendi
+saatine (`SYSTEM_TIME`) göre ölçülüyor; düzeltmeyle tekrarlanan iki eski koşu
+eve 9,0 ve 19,6 m'ye iniyor (önce 9,2 ve 16,0).
+
+Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-33).
 
 ---
 
@@ -875,7 +894,7 @@ python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-ar
 python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
 
 # otopilot döngüde (ArduPilot Windows SITL, yolu için bkz. sitl/ortak.py)
-python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --vel-gate 1000
+python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --durgun 1 --hizsiz
 
 # makale: IEEE sütun ölçüsünde İngilizce şekiller, ardından arXiv paketi
 python scripts/30_paper_figures.py

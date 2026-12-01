@@ -27,8 +27,9 @@
     "hiz_sigma_ms": 3.64542005983929,
     "odometri_yok_orani": 0.05762081784386617
   },
-  "ekf_hazir_sn": 40.81484365463257,
-  "gps_kesildi_sn": 105.35069584846497,
+  "ekf_hazir_sn": 42.87123441696167,
+  "sim_saat_orani_min": 0.16133893920507428,
+  "gps_kesildi_sn": 106.50084710121155,
   "ulasilan": [
     1,
     2,
@@ -40,11 +41,11 @@
   ],
   "gorev_noktasi": 6,
   "indi_ve_disarm": true,
-  "inis_eve_uzaklik_m": 9.177221426343246,
-  "kesinti_sonrasi_ekf_hata_medyan_m": 17.942145494462164,
-  "kesinti_sonrasi_ekf_hata_p95_m": 229.48979002980414,
-  "kesinti_sonrasi_ekf_hata_max_m": 278.8868991654215,
-  "kesinti_sonrasi_yol_km": 9.753078473811993,
+  "inis_eve_uzaklik_m": 9.002325271666136,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 17.975547276412804,
+  "kesinti_sonrasi_ekf_hata_p95_m": 227.49839608349617,
+  "kesinti_sonrasi_ekf_hata_max_m": 277.71797995229366,
+  "kesinti_sonrasi_yol_km": 9.753773797062035,
   "mod_gecmisi": [
     [
       1,
@@ -52,10 +53,10 @@
     ]
   ],
   "ekf_varyans_max": {
-    "hiz": 0.8617871999740601,
-    "konum_yatay": 0.5286913514137268,
-    "konum_dikey": 0.053327497094869614,
-    "pusula": 0.12092319130897522
+    "hiz": 0.9470546841621399,
+    "konum_yatay": 0.5404365062713623,
+    "konum_dikey": 0.05218575894832611,
+    "pusula": 0.12162602692842484
   },
   "ekf_varyans_pencere": "kesinti sonrasi",
   "statustext": [
@@ -64,55 +65,55 @@
       "Mission: 1 WP"
     ],
     [
-      106,
+      107,
       "GPS Glitch or Compass error"
     ],
     [
-      325,
+      340,
       "Reached command #2"
     ],
     [
-      325,
+      340,
       "Mission: 3 WP"
     ],
     [
-      369,
+      384,
       "Reached command #3"
     ],
     [
-      369,
+      384,
       "Mission: 4 WP"
     ],
     [
-      585,
+      663,
       "Reached command #4"
     ],
     [
-      585,
+      663,
       "Mission: 5 WP"
     ],
     [
-      629,
+      723,
       "Reached command #5"
     ],
     [
-      629,
+      723,
       "Mission: 6 WP"
     ],
     [
-      889,
+      988,
       "Reached command #6"
     ],
     [
-      889,
+      988,
       "Mission: 7 RTL"
     ],
     [
-      1302,
-      "SIM Hit ground at 0.498572 m/s"
+      1403,
+      "SIM Hit ground at 0.498799 m/s"
     ],
     [
-      1304,
+      1405,
       "Disarming motors"
     ]
   ],

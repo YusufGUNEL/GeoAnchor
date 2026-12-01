@@ -236,6 +236,12 @@ class KonumKaynagi:
         self.m.mav.request_data_stream_send(self.m.target_system, self.m.target_component,
                                             mavutil.mavlink.MAV_DATA_STREAM_ALL, 20, 1)
         self.hist = []                 # (t, lat, lon, alt_msl)
+        # Simülasyon saati / duvar saati (SYSTEM_TIME.time_boot_ms, ~5 sn pencere). Çok kopya
+        # paralelken SITL gerçek zamanın gerisinde kalıyor (16 kopyada ~0,8); hız duvar saatiyle
+        # bölünürse o oranda düşük çıkıyor ve EKF'ye sahte hız hatası gidiyor (Faz 33).
+        self._saat = []                # (duvar, sim) sn
+        self.sim_oran = 1.0
+        self.sim_oran_min = 1.0
         self.alt = self.rel_alt = self.vz = 0.0
         self.gonderilen = []           # (t, lat, lon, sigma, kesinti)
         self._stop = False
@@ -265,6 +271,14 @@ class KonumKaynagi:
                                              msg.lat / 1e7, msg.lng / 1e7)
                     self.hist.append((now, msg.lat / 1e7, msg.lng / 1e7))
                     self.hist = self.hist[-400:]
+                elif ty == "SYSTEM_TIME":
+                    self._saat.append((now, msg.time_boot_ms / 1000.0))
+                    while self._saat[-1][0] - self._saat[0][0] > 5.0:
+                        self._saat.pop(0)
+                    dw = self._saat[-1][0] - self._saat[0][0]
+                    if dw > 3.0:
+                        self.sim_oran = (self._saat[-1][1] - self._saat[0][1]) / dw
+                        self.sim_oran_min = min(self.sim_oran_min, self.sim_oran)
                 elif ty == "GLOBAL_POSITION_INT":
                     self.alt = msg.alt / 1000.0
                     self.rel_alt, self.vz = msg.relative_alt / 1000.0, msg.vz / 100.0
@@ -274,8 +288,9 @@ class KonumKaynagi:
 
     def _send(self, now):
         np = self.np
-        a = self._truth_at(now - self.gecikme)
-        b = self._truth_at(now - self.gecikme - 0.5)
+        ora = max(self.sim_oran, 0.05)
+        a = self._truth_at(now - self.gecikme / ora)      # gecikme simülasyon saatinde
+        b = self._truth_at(now - (self.gecikme + 0.5) / ora)
         if a is None:
             return
         if now >= self._sonraki_olcum:
@@ -289,7 +304,7 @@ class KonumKaynagi:
             if self.hiz_hata_fn is not None:
                 self._hiz_hata = self.hiz_hata_fn(now - self.t0, self.yol_m)
             elif self.hiz_oran > 0 and b is not None and a[0] > b[0]:
-                v = dist_m(b[1], b[2], a[1], a[2]) / (a[0] - b[0])
+                v = dist_m(b[1], b[2], a[1], a[2]) / ((a[0] - b[0]) * ora)
                 sv = max(0.5, self.hiz_oran * v)
                 # AR(1), τ = hiz_tau sn: odometri hız hatası yavaş değişir (ölçek, yön sapması);
                 # her ölçümde bağımsız gürültü IMU ile çelişen sahte ivme üretiyor ve EKF'yi
@@ -307,8 +322,9 @@ class KonumKaynagi:
         lat, lon = offset_latlon(a[1], a[2], dn, de)
         vn = ve = 0.0
         if b is not None and a[0] > b[0]:
-            vn = (a[1] - b[1]) * 111_320.0 / (a[0] - b[0])
-            ve = (a[2] - b[2]) * 111_320.0 * math.cos(math.radians(a[1])) / (a[0] - b[0])
+            dt = (a[0] - b[0]) * ora                      # simülasyon saniyesi
+            vn = (a[1] - b[1]) * 111_320.0 / dt
+            ve = (a[2] - b[2]) * 111_320.0 * math.cos(math.radians(a[1])) / dt
         hiz_yok = not math.isfinite(self._hiz_hata[0])
         if not hiz_yok:
             k = min(1.0, math.hypot(vn, ve) / self.durgun_v) if self.durgun_v > 0 else 1.0

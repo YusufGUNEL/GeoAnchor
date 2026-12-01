@@ -756,6 +756,8 @@ uses the same replayed position errors over five start windows on two routes:
 | truth + slowly varying error, σ = 5%·\|v\| (assumed model) | 5/10 | 9/10 |
 | the flight's measured odometry velocity (2–2.5 m/s error) | 0/10 | 0/10 |
 | measured, EKF velocity gate widened 500 → 1000 | 2/9 | 4/9 |
+| measured, gate 1000, harness fix below (20 windows) | 15/20 | 15/20 |
+| **none: EKF velocity source off, default gate (20 windows)** | **17/20** | **17/20** |
 
 The first row is a model I chose, not a measurement. With the velocity that
 GeoAnchor's own odometry actually produces, 8 of 10 runs end in an EKF failsafe.
@@ -778,7 +780,25 @@ EKF drifted during the return, as it did without the fix.
 The EKF still drifts 200–270 m (p95) mid-route in four of them before
 GeoAnchor's position pulls it back, so the landing is good and the path is not.
 
-The details, including every dead end, are in `ILERLEME.md` (phases 27–32).
+**Sending no velocity at all works best.** If `GPS_INPUT` carries position only
+and the EKF's velocity source is switched off (`EK3_SRC1_VELXY=0`, `--hizsiz`),
+the EKF derives velocity from the IMU and the position fixes. Over 10 start
+windows on each route, with the default gate, **17 of 20 runs succeed and none
+hits an EKF failsafe**: route 03 10/10, route 09 7/10, landing 4.8–20.9 m from
+home. The three misses are all on route 09 and all the same: the mission
+completes, then the EKF drifts on the way home and the vehicle lands 41–195 m
+away. With measured velocity the default gate fails 9 of 10 runs. A bad
+velocity measurement is worse than none. The mid-route error is unchanged: in
+12 of 20 runs the EKF still drifts 216–324 m (p95), following GeoAnchor's
+re-anchoring jumps.
+
+A second harness fix came with it: with 16–18 SITL copies in parallel the
+simulator runs slower than the wall clock, and the replay computed speed against
+the wall clock, so it sent velocities ~20% too low. Speed is now measured
+against the simulator's own clock (`SYSTEM_TIME`); two earlier runs repeated
+with the fix land 9.0 and 19.6 m from home (before: 9.2 and 16.0).
+
+The details, including every dead end, are in `ILERLEME.md` (phases 27–33).
 
 ---
 
@@ -894,7 +914,7 @@ python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-ar
 python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
 
 # autopilot in the loop (ArduPilot Windows SITL, see sitl/ortak.py for its path)
-python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --vel-gate 1000
+python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --durgun 1 --hizsiz
 
 # manuscript: English figures at IEEE column width, then the arXiv tarball
 python scripts/30_paper_figures.py
