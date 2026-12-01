@@ -1,0 +1,221 @@
+{
+  "kaynak": "09",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0,
+    "EK3_SRC1_VELXY": 0,
+    "EK3_SRC1_VELZ": 0
+  },
+  "oynatilan_hata": {
+    "ucus": "09",
+    "bas_orani": 0.3,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.17318435754189945,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 54.271740342314445,
+    "hata_medyan_m": 11.605195678427544,
+    "hata_p95_m": 124.42953052102379,
+    "esleme_orani": 0.7467411545623837,
+    "hiz_hata_medyan_ms": 2.4090231276527367,
+    "hiz_sigma_ms": 3.329970554125423,
+    "odometri_yok_orani": 0.0074487895716946
+  },
+  "ekf_hazir_sn": 40.82745623588562,
+  "sim_saat_orani_min": 0.9767670160593626,
+  "gps_kesildi_sn": 105.33310341835022,
+  "sim_sure_sn": 1800.0990000000002,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": false,
+  "inis_eve_uzaklik_m": 205.53776357381204,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 12.35909392116155,
+  "kesinti_sonrasi_ekf_hata_p95_m": 313.4299669148695,
+  "kesinti_sonrasi_ekf_hata_max_m": 489.64715764238076,
+  "kesinti_sonrasi_yol_km": 15.839596460696606,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      918,
+      4
+    ]
+  ],
+  "inis_kapisi_m": 15.0,
+  "inis_log": [
+    [
+      1207,
+      "kose0",
+      18.73302465691744,
+      0
+    ],
+    [
+      1240,
+      "kose1",
+      19.156789291045374,
+      0
+    ],
+    [
+      1286,
+      "kose2",
+      18.864736442758307,
+      0
+    ],
+    [
+      1329,
+      "kose3",
+      44.645982894801826,
+      0
+    ],
+    [
+      1374,
+      "kose0",
+      32.36261332277389,
+      1
+    ],
+    [
+      1418,
+      "kose1",
+      20.94206975001651,
+      1
+    ],
+    [
+      1463,
+      "kose2",
+      22.88291854235636,
+      1
+    ],
+    [
+      1508,
+      "kose3",
+      34.48246861652678,
+      1
+    ],
+    [
+      1552,
+      "kose0",
+      18.571561390706147,
+      2
+    ],
+    [
+      1596,
+      "kose1",
+      20.71783577979964,
+      2
+    ],
+    [
+      1640,
+      "kose2",
+      18.43764378349325,
+      2
+    ],
+    [
+      1683,
+      "kose3",
+      29.141661769513718,
+      2
+    ],
+    [
+      1727,
+      "kose0",
+      24.961522095476347,
+      3
+    ],
+    [
+      1771,
+      "kose1",
+      17.791939731672265,
+      3
+    ]
+  ],
+  "ekf_varyans_max": {
+    "hiz": 0.0,
+    "konum_yatay": 0.49062249064445496,
+    "konum_dikey": 0.08391933888196945,
+    "pusula": 0.1560709923505783
+  },
+  "ekf_varyans_pencere": "kesinti sonrasi",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      352,
+      "Reached command #2"
+    ],
+    [
+      352,
+      "Mission: 3 WP"
+    ],
+    [
+      439,
+      "Reached command #3"
+    ],
+    [
+      439,
+      "Mission: 4 WP"
+    ],
+    [
+      657,
+      "Reached command #4"
+    ],
+    [
+      657,
+      "Mission: 5 WP"
+    ],
+    [
+      701,
+      "Reached command #5"
+    ],
+    [
+      701,
+      "Mission: 6 WP"
+    ],
+    [
+      1585,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1595,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1678,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1688,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1699,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1707,
+      "SmartRTL deactivated: buffer full"
+    ]
+  ],
+  "basarili": false
+}

@@ -1968,3 +1968,28 @@ json özetleri eski bir koşudan kalmış (2802,7). Doğru değerler: odometri s
 2798 m (2803 değil), sürüklenme %3,789 (%3,795), kalibrasyonlu son hata 648 m
 (639), %0,877 (%0,865). json'lar yenilendi; README/makaledeki sayılar henüz
 değiştirilmedi (makale arXiv'de, karar bekliyor).
+
+Ek (aynı gece): eşik ve yoldaki kayma.
+
+Uçuş 09, 10 pencere, aynı ayarlar, yalnız S değişiyor
+(`results/sitl_03_09*_kapi15.json`, `_kapi40.json`):
+
+| S | katı başarı | not |
+|---|---|---|
+| 15 m | 0/10 | σ hiç ≤ 15 olmuyor; 3 tam tur (5,3-6,0 km fazla) sonra 1800 sn sim sınırına havada takıldı |
+| 25 m | 10/10 | yukarıdaki tablo |
+| 40 m | 10/10 | aynı üç pencerede tur (%20, %45, %55), eve 1,5-16,5 m |
+
+Sağlık modelinin σ'sı eşlemeli, sağlıklı karelerde 17-23 m'nin altına inmiyor;
+eşik bu tabanın altındaysa kapı hiç açılmıyor. Kapsamlı bir eşik taraması
+değil ama 25-40 m arası 09'da aynı sonucu veriyor. 09 %40 S=25'te 17,8 m,
+S=40'ta 7,4 m (kapı ikisinde de tetiklenmedi): koşudan koşuya ~10 m oynama var.
+`--tur-max 4` S=15'te hiç devreye girmedi, sim süre sınırı önce doldu.
+
+Yoldaki EKF kayması (p95 ~300 m) entegrasyon sorunu değil. Dört koşuda (03 %10,
+%40; 09 %10, %30) kesinti sonrası EKF hatası ile o yolda oynatılan GeoAnchor hatası
+arasındaki fark medyan 1-2 m. EKF > 200 m olan anlarda oynatılan hata ~280-350 m,
+σ 150-310 m ve konum mesajı kesilmiyor. EKF'nin elinde başka mutlak konum yok,
+GeoAnchor'ı izlemesi doğru. Yoldaki doğruluğu ancak GeoAnchor'ın o kesimlerdeki
+hatası (yeniden çapa sıçramaları) düzeltir; otopilot tarafında yapılacak bir şey
+görünmüyor.

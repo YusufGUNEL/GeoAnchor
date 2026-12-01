@@ -807,7 +807,11 @@ straight away, at σ 17–23 m. A caveat on the replay: the error sequence is
 indexed by distance flown, so circling "sees" frames from further along the
 recorded flight, not the area around home. A real camera circling home sees
 home's surroundings, and whether those match is a property of that map.
-The mid-route drift is unchanged (p95 up to ~325 m).
+The threshold has to sit above the σ GeoAnchor reports when healthy (17–23 m):
+at 40 m route 09 is still 10/10, at 15 m the gate never opens (0/10). The
+mid-route drift is unchanged (p95 up to ~325 m), and it is GeoAnchor's own
+error on those stretches: the EKF tracks the replayed error to within 1–2 m
+(median).
 
 A second harness fix came with it: with 16–18 SITL copies in parallel the
 simulator runs slower than the wall clock, and the replay computed speed against
