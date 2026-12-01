@@ -728,6 +728,53 @@ Coefficients are chosen leaving one flight out (`scripts/42_saglik.py`); on the
 held-out flights 2σ covers **94.8%** of frames, and the unreliable flag catches
 94.8% of frames whose error exceeds 50 m.
 
+## Closing the loop in simulation: feeding an autopilot
+
+Everything above stops at a position estimate. The next question is whether an
+autopilot can fly on it once GPS is gone. This runs in ArduPilot's Windows SITL
+(ArduCopter, no camera simulation yet), driven from `sitl/`. GeoAnchor reaches
+the autopilot as a second GPS over MAVLink `GPS_INPUT`, with the calibrated σ
+from `src/health.py` sent as the horizontal accuracy. Instead of rendering
+frames, the real signed error that the live path produced on flights 03 and 09
+is replayed along the simulated route. The camera bridge itself (roadmap 2.3/2.4)
+needs Gazebo and is not done.
+
+**The mission.** Take off with GPS, fly 1 km north, then GPS is switched off
+(`SIM_GPS1_ENABLE=0`). A 2 km survey, return to launch and land follow, at
+15 m/s and 120 m. Success means every waypoint is reached, the vehicle lands and
+disarms, and it touches down within 30 m of home.
+
+**Without GeoAnchor** the EKF gives up 8 s after GPS is lost and the vehicle
+lands where it is, 1018 m from home (`results/sitl_03_yok.json`).
+
+**With GeoAnchor, the result depends on the velocity, not the position.**
+`GPS_INPUT` also carries velocity, and the EKF weighs it heavily. Each row below
+uses the same replayed position errors over five start windows on two routes:
+
+| velocity sent with the position | strict success | touched down ≤ 30 m from home |
+|---|---|---|
+| truth + slowly varying error, σ = 5%·\|v\| (assumed model) | 5/10 | 9/10 |
+| the flight's measured odometry velocity (2–2.5 m/s error) | 0/10 | 0/10 |
+| measured, EKF velocity gate widened 500 → 1000 | 2/9 | 4/9 |
+
+The first row is a model I chose, not a measurement. With the velocity that
+GeoAnchor's own odometry actually produces, 8 of 10 runs end in an EKF failsafe.
+`EKF_STATUS_REPORT` shows that only the velocity innovation ratio crosses the
+limit; the position and compass ratios stay low. Widening the velocity gate
+removes the failsafe (1 of 9 runs) but not the problem: the EKF then follows
+the bad velocity and drifts hundreds of metres mid-route before GeoAnchor's
+position pulls it back. So the bottleneck for flying on GeoAnchor is the
+velocity measurement, not the absolute position.
+
+**A test-harness bug, found and being fixed.** Several runs touch down near home
+but never disarm. The error model adds its velocity error even when the vehicle
+is standing still. The EKF sees a drift that is not there, the position
+controller commands ~27° of roll on the ground, and the land detector treats
+that as still flying. A stationary camera would report ~0 velocity, so
+`--durgun` now scales the error with speed. Those runs are being repeated.
+
+The details, including every dead end, are in `ILERLEME.md` (phases 27–31).
+
 ---
 
 ## Honest limitations
@@ -741,7 +788,8 @@ Written down first, so nothing here is oversold.
   is not smoothed away.
 - **Not flown.** The live path (`src/live.py`) runs from raw JPEG at 2 Hz on a
   laptop RTX 3050 Ti, but only on replayed recordings. It has not been run on
-  embedded hardware, and its output has not yet been fed to an autopilot.
+  embedded hardware. Its output has been fed to an autopilot only in
+  simulation, with replayed errors instead of a camera (see above).
 - **Attitude and altitude are assumed available** from the IMU and a
   barometric/radar altimeter. Neither depends on GNSS, and this matches the
   pose-prior protocol used by the AnyVisLoc benchmark — but it is an
@@ -840,6 +888,9 @@ python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m2 --esleme-ar
 python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-araligi 4
 python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
 
+# autopilot in the loop (ArduPilot Windows SITL, see sitl/ortak.py for its path)
+python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --vel-gate 1000
+
 # manuscript: English figures at IEEE column width, then the arXiv tarball
 python scripts/30_paper_figures.py
 python scripts/31_arxiv_bundle.py
@@ -888,6 +939,7 @@ src/degrade.py          six realistic image degradations
 
 ```
 scripts/                every measurement, numbered in the order it was run
+sitl/                   ArduPilot SITL: GeoAnchor as a GPS over MAVLink, GPS-loss missions
 night/                  thermal night localization (separate dataset, see night/DURUM.md)
 paper/                  the manuscript, its figures and the arXiv bundle
 space/                  Hugging Face Space that serves the results interactively

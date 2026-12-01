@@ -199,7 +199,8 @@ class KonumKaynagi:
                  sigma_m: float = 0.0, sabit_ofset=(0.0, 0.0), origin=None,
                  hata_fn=None, seed: int = 0, instance: int = 0, olcum_hz: float = 2.0,
                  gps_id: int = 0, uydu: int = 12, hiz_gonder: bool = True,
-                 hiz_oran: float = 0.0, hiz_tau: float = 20.0, hiz_hata_fn=None):
+                 hiz_oran: float = 0.0, hiz_tau: float = 20.0, hiz_hata_fn=None,
+                 durgun_v: float = 0.0):
         import threading
         import numpy as np
         self.np = np
@@ -215,6 +216,10 @@ class KonumKaynagi:
         # hiz_hata_fn(t, yol_m) -> (evn, eve, sigma) m/s: ölçülmüş odometri hız hatası;
         # verilirse AR(1) modelinin yerine geçer, evn NaN = odometri yok (yatay hız gönderilmez)
         self.hiz_hata_fn = hiz_hata_fn
+        # durgun_v > 0: hız hatası min(1, |v|/durgun_v) ile ölçeklenir. Duran kamera aynı kareyi
+        # görür, odometri ~0 verir; yol_m'ye bağlı hata modeli ise yerde sabit kalıp EKF'ye sahte
+        # kayma gösteriyor, iniş algılayıcısı büyük açı isteği yüzünden disarm etmiyordu (Faz 32).
+        self.durgun_v = durgun_v
         self.olcum_hz = olcum_hz
         self._hata = (0.0, 0.0, 0.0, False)       # (dn, de, sigma, kesinti)
         self._sonraki_olcum = 0.0
@@ -299,7 +304,8 @@ class KonumKaynagi:
             ve = (a[2] - b[2]) * 111_320.0 * math.cos(math.radians(a[1])) / (a[0] - b[0])
         hiz_yok = not math.isfinite(self._hiz_hata[0])
         if not hiz_yok:
-            vn, ve = vn + self._hiz_hata[0], ve + self._hiz_hata[1]
+            k = min(1.0, math.hypot(vn, ve) / self.durgun_v) if self.durgun_v > 0 else 1.0
+            vn, ve = vn + k * self._hiz_hata[0], ve + k * self._hiz_hata[1]
         self.gonderilen.append((now, lat, lon, sig, False))
         M = mavutil.mavlink
         if self.yol == "gps_input":

@@ -716,6 +716,51 @@ Katsayılar bir uçuş dışarıda bırakılarak seçiliyor (`scripts/42_saglik.
 dışarıda kalan uçuşlarda 2σ karelerin **%94,8**'ini kapsıyor, güvenilmez
 bayrağı da hatası 50 m'yi aşan karelerin %94,8'ini yakalıyor.
 
+## Simülasyonda kapalı döngü: otopilotu beslemek
+
+Yukarıdaki her şey bir konum tahmininde bitiyor. Sıradaki soru şu: GPS gidince
+otopilot bu konumla uçabiliyor mu? Bu kısım ArduPilot'un Windows SITL'inde
+koşuyor (ArduCopter, henüz kamera simülasyonu yok) ve `sitl/` klasöründen
+sürülüyor. GeoAnchor otopilota MAVLink `GPS_INPUT` ile ikinci bir GPS olarak
+bağlanıyor; `src/health.py`'nin kalibre σ'sı yatay doğruluk olarak gidiyor. Kare
+üretmek yerine, canlı yolun uçuş 03 ve 09'da ürettiği gerçek işaretli hata
+simüle rotada oynatılıyor. Kamera köprüsü (yol haritası 2.3/2.4) Gazebo istiyor
+ve henüz yapılmadı.
+
+**Görev.** GPS'le kalkış, 1 km kuzeye uçuş, sonra GPS kapatılıyor
+(`SIM_GPS1_ENABLE=0`). Ardından 2 km tarama, eve dönüş ve iniş; 15 m/s, 120 m.
+Başarı: bütün görev noktalarına ulaşmak, inip motorları kapatmak (disarm) ve eve
+en fazla 30 m uzağa yere değmek.
+
+**GeoAnchor yokken** EKF GPS kesildikten 8 sn sonra pes ediyor, araç olduğu yere
+iniyor: eve 1018 m (`results/sitl_03_yok.json`).
+
+**GeoAnchor'la sonuç konuma değil hıza bağlı.** `GPS_INPUT` hız da taşıyor ve EKF
+ona çok güveniyor. Aşağıdaki her satır, iki rotada beş başlangıç penceresinde
+aynı oynatılan konum hatalarını kullanıyor:
+
+| konumla birlikte gönderilen hız | katı başarı | eve ≤ 30 m yere değme |
+|---|---|---|
+| gerçek + yavaş değişen hata, σ = %5·\|v\| (varsayılan model) | 5/10 | 9/10 |
+| uçuşun ölçülmüş odometri hızı (2-2,5 m/s hata) | 0/10 | 0/10 |
+| ölçülmüş, EKF hız kapısı 500 → 1000 | 2/9 | 4/9 |
+
+İlk satır benim seçtiğim bir model, ölçüm değil. GeoAnchor'ın kendi odometrisinin
+gerçekten ürettiği hızla 10 koşunun 8'i EKF failsafe'iyle bitiyor.
+`EKF_STATUS_REPORT`'a göre sınırı yalnız hız inovasyon oranı aşıyor; konum ve
+pusula oranları düşük kalıyor. Hız kapısını genişletmek failsafe'i kaldırıyor
+(9 koşunun 1'i), sorunu kaldırmıyor: EKF bu kez kötü hızı izleyip yolda yüzlerce
+metre sapıyor, sonra GeoAnchor'ın konumu onu geri çekiyor. Yani GeoAnchor'la
+uçmanın darboğazı mutlak konum değil, hız ölçümü.
+
+**Bulunan ve düzeltilen bir test düzeneği hatası.** Birkaç koşuda araç eve yakın
+yere değiyor ama hiç disarm olmuyor. Hata modeli, araç dururken de hız hatası
+ekliyor. EKF olmayan bir kayma görüyor, konum denetleyicisi yerde ~27° yatış
+istiyor, iniş algılayıcısı da bunu hâlâ uçuyor sayıyor. Duran bir kamera ~0 hız
+verir; `--durgun` artık hatayı hızla ölçekliyor. Bu koşular yeniden yapılıyor.
+
+Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-31).
+
 ---
 
 ## Dürüst sınırlar
@@ -728,7 +773,8 @@ Hiçbir şey abartılmasın diye önce bunlar yazıldı.
   Bu gerçek ve şekilde kırmızı noktalarla görünüyor — üstü örtülmedi.
 - **Uçurulmadı.** Canlı yol (`src/live.py`) dizüstü RTX 3050 Ti'de ham JPEG'den
   2 Hz'de çalışıyor, ama yalnızca kayıtların yeniden oynatılmasında. Gömülü
-  donanımda denenmedi, çıktısı henüz bir otopilota verilmedi.
+  donanımda denenmedi. Çıktısı bir otopilota yalnız simülasyonda, kamera yerine
+  oynatılan hatalarla verildi (yukarıda).
 - **Duruş ve irtifa mevcut varsayılıyor** (ataletsel ölçüm birimi ve
   barometre/altimetre). İkisi de uyduya bağlı değil ve bu, AnyVisLoc kıyas
   kümesinin kullandığı protokolle aynı — ama yine de bir varsayım, üstelik
@@ -823,6 +869,9 @@ python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m2 --esleme-ar
 python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-araligi 4
 python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
 
+# otopilot döngüde (ArduPilot Windows SITL, yolu için bkz. sitl/ortak.py)
+python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --vel-gate 1000
+
 # makale: IEEE sütun ölçüsünde İngilizce şekiller, ardından arXiv paketi
 python scripts/30_paper_figures.py
 python scripts/31_arxiv_bundle.py
@@ -871,6 +920,7 @@ src/degrade.py          altı gerçekçi görüntü bozulması
 
 ```
 scripts/                her ölçüm, çalıştırıldığı sırayla numaralı
+sitl/                   ArduPilot SITL: MAVLink üzerinden GPS olarak GeoAnchor, GPS kesintili görevler
 night/                  gece termal konumlandırma (ayrı veri kümesi, bkz night/DURUM.md)
 paper/                  makale, şekilleri ve arXiv paketi
 space/                  sonuçları etkileşimli sunan Hugging Face Space

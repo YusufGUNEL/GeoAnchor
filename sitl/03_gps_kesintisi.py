@@ -110,6 +110,8 @@ def main():
                     help="--saglik bayrak ile: fix_type 0 için art arda kaç güvenilmez kare")
     ap.add_argument("--vel-gate", type=int, default=0,
                     help="EK3_VEL_I_GATE (varsayılan 500); failsafe'i hız inovasyon oranı ≥ 1,6 tetikliyor")
+    ap.add_argument("--durgun", type=float, default=0.0,
+                    help="m/s; > 0 ise hız hatası min(1, |v|/durgun) ile ölçeklenir (duran araçta ~0)")
     ap.add_argument("--hiz-oran", type=float, default=0.05,
                     help="gönderilen hıza 1σ = oran·|v| gürültü (odometri hızı); 0 = kusursuz hız")
     a = ap.parse_args()
@@ -122,6 +124,8 @@ def main():
         ad += "_bayrak" + (f"_n{a.bayrak_n}" if a.bayrak_n > 1 else "")
     if a.vel_gate:
         ad += f"_vg{a.vel_gate}"
+    if a.durgun > 0:
+        ad += f"_dur{a.durgun:g}"
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
@@ -174,7 +178,7 @@ def main():
     try:
         if not yok:
             src = KonumKaynagi("gps_input", gecikme_s=0.2, hata_fn=hata_fn, gps_id=1, uydu=6,
-                               hiz_oran=a.hiz_oran, hiz_hata_fn=hiz_fn)
+                               hiz_oran=a.hiz_oran, hiz_hata_fn=hiz_fn, durgun_v=a.durgun)
         out["ekf_hazir_sn"] = s.wait_ekf_ok(timeout=120)
         wps = [offset_latlon(HOME[0], HOME[1], n, e) + (ALT,) for n, e in ROTA]
         s.upload_mission(wps)
