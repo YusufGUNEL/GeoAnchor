@@ -1815,17 +1815,18 @@ tekrarlanabilir. Bu yalnız inişi değil, aracın 1 m/s altına yavaşladığı
 | pencere | uçuş 03 | uçuş 09 |
 |---|---|---|
 | %10 | 7/7, disarm, **2,5 m** | 7/7, disarm, **18,0 m** |
-| %20 | 7/7, disarm, **14,8 m** | koşuluyor |
+| %20 | 7/7, disarm, **14,8 m** | 7/7, disarm, 328,7 m |
 | %30 | 7/7, disarm, **9,2 m** | 7/7, disarm, **16,0 m** |
 | %40 | 7/7, disarm, **4,6 m** | 7/7, disarm, **18,2 m** |
 | %50 | 7/7, disarm, **6,0 m** | 7/7, disarm, **9,3 m** |
 
-Koşulan 9 koşunun 9'u katı ölçütü tutuyor (Faz 31'de aynı ayarla düzeltmesiz
-2/10). 09 %20 koşuluyor.
+10 koşunun 9'u katı ölçütü tutuyor (Faz 31'de aynı ayarla düzeltmesiz 2/10).
+Tutmayan 09 %20: disarm var ama eve 328,7 m; Faz 31'de de 318 m'ydi. EKF RTL
+sırasında kaymış, düzeltme bunu çözmüyor.
 
 Okuma:
 
-- Disarm sorunu tamamen kalktı: 9/9 disarm, hepsi eve ≤ 18,2 m.
+- Disarm sorunu tamamen kalktı: 10/10 disarm; 9'u eve ≤ 18,2 m.
 - 03 %10 düzeltmesiz failsafe'e düşmüştü (396. sn, 2211 m); şimdi 2,5 m'de. Yani
   düzeltme yavaş anlardaki hız hatasını da kaldırıyor ve bu, sonucu
   değiştiriyor. Hız oranı bu koşuda yine 1,64'e çıktı ama failsafe gelmedi.
