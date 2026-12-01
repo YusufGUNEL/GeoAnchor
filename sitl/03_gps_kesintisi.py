@@ -119,6 +119,11 @@ def main():
     ap.add_argument("--hizsiz", action="store_true",
                     help="GPS_INPUT'ta yatay hız yok sayılır ve EKF hız kaynağı kapatılır "
                          "(EK3_SRC1_VELXY=0, VELZ=0): EKF yalnız konum görür")
+    ap.add_argument("--inis-kapisi", type=float, default=0.0,
+                    help="m; > 0 ise son görev noktasından sonra RTL yerine: eve git, GeoAnchor σ'sı bu "
+                         "değerin altında değilse evin çevresinde kare tur at (yeni kareler), σ düşünce in")
+    ap.add_argument("--tur-kenar", type=float, default=400.0, help="--inis-kapisi turunun kare kenarı (m)")
+    ap.add_argument("--tur-max", type=int, default=4, help="--inis-kapisi: en çok kaç tur, sonra yine de in")
     a = ap.parse_args()
     ad = a.kaynak if a.bas == 0.3 or a.kaynak == "yok" else f"{a.kaynak}_bas{a.bas:g}"
     if a.hiz_oran != 0.05 and a.kaynak != "yok":
@@ -133,6 +138,8 @@ def main():
         ad += f"_dur{a.durgun:g}"
     if a.hizsiz:
         ad += "_hizsizsrc0"
+    if a.inis_kapisi > 0:
+        ad += f"_kapi{a.inis_kapisi:g}"
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
@@ -198,8 +205,28 @@ def main():
         reached, truth, ekf = set(), None, None
         kesildi, t_kes, landed, mode_log = False, None, False, []
         ekf_d = []         # (t, hız, yatay konum, dikey konum, pusula varyans oranı, bayraklar)
+        # İniş kapısı: (durum, hedef, köşe no, tur sayısı, son komut zamanı); olaylar inis_log'a
+        h2 = a.tur_kenar / 2
+        koseler = [offset_latlon(HOME[0], HOME[1], n, e) for n, e in
+                   [(h2, h2), (h2, -h2), (-h2, -h2), (-h2, h2)]]
+        kapi = None
+        inis_log = []
+
+        def git(hedef):
+            s.m.mav.set_position_target_global_int_send(
+                0, s.m.target_system, s.m.target_component,
+                mavutil.mavlink.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, 0b110111111000,
+                int(hedef[0] * 1e7), int(hedef[1] * 1e7), ALT, 0, 0, 0, 0, 0, 0, 0, 0)
+
+        def kapi_acik():
+            h = src._hata
+            fix = h[4] if len(h) > 4 else 3
+            return (not h[3]) and fix >= 3 and h[2] <= a.inis_kapisi, float(h[2])
         t0 = time.time()
-        while time.time() - t0 < 1800:
+        # Süre sınırı simülasyon saatinde (GLOBAL_POSITION_INT.time_boot_ms): paralel kopyalarda
+        # sim saati duvar saatinin gerisinde kalıyor, duvar saatiyle 1800 sn ağır yükte görevi kesiyordu.
+        sim0 = sim_t = sim_kes = None
+        while (sim_t is None or sim_t - sim0 < 1800) and time.time() - t0 < 5400:
             msg = s.recv(["MISSION_ITEM_REACHED", "GLOBAL_POSITION_INT", "SIMSTATE",
                           "HEARTBEAT", "STATUSTEXT", "EKF_STATUS_REPORT"], 2)
             if msg is None:
@@ -209,6 +236,32 @@ def main():
                 truth = (msg.lat / 1e7, msg.lng / 1e7)
             elif ty == "GLOBAL_POSITION_INT" and truth is not None:
                 ekf = (msg.lat / 1e7, msg.lon / 1e7)
+                sim_t = msg.time_boot_ms / 1000.0
+                sim0 = sim_t if sim0 is None else sim0
+                if kapi is not None and kapi["durum"] != "inis":
+                    if time.time() - kapi["t_cmd"] > 10:
+                        git(kapi["hedef"])
+                        kapi["t_cmd"] = time.time()
+                    if dist_m(*ekf, *kapi["hedef"]) < 15:
+                        acik, sg = kapi_acik()
+                        zorla = kapi["tur"] >= a.tur_max
+                        if kapi["durum"] == "eve" and (acik or zorla):
+                            inis_log.append((round(time.time() - t0), "LAND", sg, kapi["tur"]))
+                            print(f"  iniş: σ {sg:.0f} m, tur {kapi['tur']}", flush=True)
+                            s.m.mav.set_mode_send(s.m.target_system,
+                                                  mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, 9)
+                            kapi["durum"] = "inis"
+                        elif acik or zorla:          # turdayken σ düştü: eve
+                            inis_log.append((round(time.time() - t0), "eve", sg, kapi["tur"]))
+                            kapi.update(durum="eve", hedef=HOME[:2], t_cmd=0.0)
+                        else:                        # sonraki köşe
+                            if kapi["durum"] == "tur":
+                                kapi["kose"] += 1
+                                if kapi["kose"] % 4 == 0:
+                                    kapi["tur"] += 1
+                            inis_log.append((round(time.time() - t0), f"kose{kapi['kose'] % 4}", sg,
+                                             kapi["tur"]))
+                            kapi.update(durum="tur", hedef=koseler[kapi["kose"] % 4], t_cmd=0.0)
                 iz.append((time.time() - t0, *truth, *ekf, kesildi, msg.relative_alt / 1000))
             elif ty == "EKF_STATUS_REPORT":
                 ekf_d.append((time.time() - t0, msg.velocity_variance, msg.pos_horiz_variance,
@@ -217,9 +270,12 @@ def main():
                 if msg.seq not in reached:
                     print(f"  görev noktası {msg.seq} ({time.time() - t0:.0f} sn)", flush=True)
                 reached.add(msg.seq)
+                if a.inis_kapisi > 0 and src is not None and msg.seq == len(wps) and kapi is None:
+                    s.mode("GUIDED")
+                    kapi = {"durum": "eve", "hedef": HOME[:2], "kose": 0, "tur": 0, "t_cmd": 0.0}
                 if msg.seq == 1 and not kesildi:
                     s.set_param("SIM_GPS1_ENABLE", 0)
-                    kesildi, t_kes = True, time.time() - t0
+                    kesildi, t_kes, sim_kes = True, time.time() - t0, sim_t
                     print(f"  GPS1 kesildi ({t_kes:.0f} sn)", flush=True)
             elif ty == "STATUSTEXT":
                 msgs.append((round(time.time() - t0), msg.text))
@@ -231,7 +287,7 @@ def main():
                 if kesildi and not msg.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED:
                     landed = True
                     break
-            if yok and kesildi and time.time() - t0 - t_kes > 600:
+            if yok and kesildi and sim_t is not None and sim_kes is not None and sim_t - sim_kes > 600:
                 break
         A = np.array([r[:6] for r in iz], float)
         e = np.array([dist_m(r[1], r[2], r[3], r[4]) for r in iz])
@@ -245,14 +301,14 @@ def main():
                                                                      "pusula"], 1)} if w.any() else None)
         out.update({
             "sim_saat_orani_min": src.sim_oran_min if src is not None else None,
-            "gps_kesildi_sn": t_kes, "ulasilan": sorted(reached), "gorev_noktasi": len(wps),
+            "gps_kesildi_sn": t_kes, "sim_sure_sn": (sim_t - sim0) if sim0 is not None else None, "ulasilan": sorted(reached), "gorev_noktasi": len(wps),
             "indi_ve_disarm": landed, "inis_eve_uzaklik_m": land_d,
             "kesinti_sonrasi_ekf_hata_medyan_m": float(np.median(e[after])) if after.any() else None,
             "kesinti_sonrasi_ekf_hata_p95_m": float(np.percentile(e[after], 95)) if after.any() else None,
             "kesinti_sonrasi_ekf_hata_max_m": float(np.max(e[after])) if after.any() else None,
             "kesinti_sonrasi_yol_km": float(sum(dist_m(*A[i - 1, 1:3], *A[i, 1:3])
                                                 for i in range(1, len(A)) if A[i, 5]) / 1000),
-            "mod_gecmisi": mode_log,
+            "mod_gecmisi": mode_log, "inis_kapisi_m": a.inis_kapisi or None, "inis_log": inis_log,
             "ekf_varyans_max": ekf_ozet, "ekf_varyans_pencere": "failsafe oncesi 10 sn" if t_fs else "kesinti sonrasi", "statustext": msgs[-40:],
             "basarili": bool(landed and len(reached) >= len(wps) and land_d < BASARI_M)})
         np.savez(ROOT / "results" / f"sitl_03_{ad}.npz", iz=A, ekf_hata=e, ekf_durum=D)

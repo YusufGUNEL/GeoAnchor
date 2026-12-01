@@ -1,0 +1,173 @@
+{
+  "kaynak": "09",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0,
+    "EK3_SRC1_VELXY": 0,
+    "EK3_SRC1_VELZ": 0
+  },
+  "oynatilan_hata": {
+    "ucus": "09",
+    "bas_orani": 0.55,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.17101449275362318,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 34.71983971076871,
+    "hata_medyan_m": 12.54478732630227,
+    "hata_p95_m": 185.71516608216442,
+    "esleme_orani": 0.736231884057971,
+    "hiz_hata_medyan_ms": 2.6132080562526943,
+    "hiz_sigma_ms": 3.329970554125423,
+    "odometri_yok_orani": 0.008695652173913044
+  },
+  "ekf_hazir_sn": 40.814865827560425,
+  "sim_saat_orani_min": 0.9708138598666387,
+  "gps_kesildi_sn": 105.32166481018066,
+  "sim_sure_sn": 1454.6019999999999,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 4.752216435962699,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 12.758720187969987,
+  "kesinti_sonrasi_ekf_hata_p95_m": 280.091663755398,
+  "kesinti_sonrasi_ekf_hata_max_m": 322.4979133582793,
+  "kesinti_sonrasi_yol_km": 11.738467187124671,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      839,
+      4
+    ],
+    [
+      1357,
+      9
+    ]
+  ],
+  "inis_kapisi_m": 25.0,
+  "inis_log": [
+    [
+      1141,
+      "kose0",
+      330.5209807253726,
+      0
+    ],
+    [
+      1193,
+      "kose1",
+      41.05989563281574,
+      0
+    ],
+    [
+      1238,
+      "kose2",
+      29.70243835959841,
+      0
+    ],
+    [
+      1282,
+      "kose3",
+      101.1434074786952,
+      0
+    ],
+    [
+      1325,
+      "eve",
+      19.326658649069767,
+      0
+    ],
+    [
+      1357,
+      "LAND",
+      22.625602657681856,
+      0
+    ]
+  ],
+  "ekf_varyans_max": {
+    "hiz": 0.0,
+    "konum_yatay": 0.057339053601026535,
+    "konum_dikey": 0.004935062490403652,
+    "pusula": 0.01313471794128418
+  },
+  "ekf_varyans_pencere": "failsafe oncesi 10 sn",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      323,
+      "Reached command #2"
+    ],
+    [
+      323,
+      "Mission: 3 WP"
+    ],
+    [
+      372,
+      "Reached command #3"
+    ],
+    [
+      372,
+      "Mission: 4 WP"
+    ],
+    [
+      583,
+      "Reached command #4"
+    ],
+    [
+      583,
+      "Mission: 5 WP"
+    ],
+    [
+      627,
+      "Reached command #5"
+    ],
+    [
+      627,
+      "Mission: 6 WP"
+    ],
+    [
+      956,
+      "EKF3 lane switch 1"
+    ],
+    [
+      956,
+      "EKF primary changed:1"
+    ],
+    [
+      1453,
+      "SIM Hit ground at 0.500228 m/s"
+    ],
+    [
+      1455,
+      "Disarming motors"
+    ],
+    [
+      1455,
+      "EKF primary changed:0"
+    ]
+  ],
+  "basarili": true
+}
