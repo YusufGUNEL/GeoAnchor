@@ -61,10 +61,12 @@ def hata_dizisi(fid: str, bas_orani: float = 0.3):
     return dist[k:], z["err_ne"][k:], sig[k:], z["measured"][k:], guv[k:]
 
 
-def hiz_hata_dizisi(fid: str, bas_orani: float = 0.3):
+def hiz_hata_dizisi(fid: str, bas_orani: float = 0.3, pencere_s: float = 0.0):
     """Ölçülmüş odometri hız hatası (m/s, kuzey/doğu): (odometri adımı - gerçek adım) / Δt.
 
     Kare i-1 -> i adımının hatası kare i'ye yazılır; odometri tutmayan karede NaN.
+    pencere_s > 0: kare i'nin hızı, veri zamanında ±pencere_s/2 içindeki odometri hızlarının
+    ortalaması; hata = bu ortalama - kare i'nin gerçek hızı (düzgünleştirmenin gecikme hatası dahil).
     σ = bütün uçuştaki |hata|'nın %68'liği (sabit, sAcc olarak gönderilir).
     """
     from src import paths
@@ -75,6 +77,19 @@ def hiz_hata_dizisi(fid: str, bas_orani: float = 0.3):
     ev = np.full((len(d), 2), np.nan)
     ev[1:, 0] = (z["odo_dn"] - np.diff(d["north_m"].values)) / dt
     ev[1:, 1] = (z["odo_de"] - np.diff(d["east_m"].values)) / dt
+    if pencere_s > 0:
+        t = d["t_s"].values
+        vo = np.full((len(d), 2), np.nan)
+        vo[1:, 0], vo[1:, 1] = z["odo_dn"] / dt, z["odo_de"] / dt
+        vg = np.full((len(d), 2), np.nan)              # gerçek hız
+        vg[1:, 0] = np.diff(d["north_m"].values) / dt
+        vg[1:, 1] = np.diff(d["east_m"].values) / dt
+        es = np.full_like(ev, np.nan)
+        for i in range(1, len(d)):
+            w = (np.abs(t - t[i]) <= pencere_s / 2) & np.isfinite(vo[:, 0])
+            if w.any():
+                es[i] = vo[w].mean(0) - vg[i]
+        ev = es
     mag = np.hypot(*ev.T)
     k = int(bas_orani * len(d))
     return ev[k:], float(np.nanpercentile(mag, 68))
@@ -89,6 +104,10 @@ def main():
                     help="hız hatası: ar1 (--hiz-oran, τ 20 sn) ya da olcum (uçuşun gerçek odometri hatası)")
     ap.add_argument("--saglik", default="sigma", choices=["sigma", "bayrak"],
                     help="sigma: yalnız hAcc = σ; bayrak: güvenilmez karede fix_type 0 gönderilir")
+    ap.add_argument("--hiz-pencere", type=float, default=0.0,
+                    help="--hiz olcum ile: odometri hızının kayan ortalama penceresi (sn, veri zamanı)")
+    ap.add_argument("--bayrak-n", type=int, default=1,
+                    help="--saglik bayrak ile: fix_type 0 için art arda kaç güvenilmez kare")
     ap.add_argument("--hiz-oran", type=float, default=0.05,
                     help="gönderilen hıza 1σ = oran·|v| gürültü (odometri hızı); 0 = kusursuz hız")
     a = ap.parse_args()
@@ -96,25 +115,30 @@ def main():
     if a.hiz_oran != 0.05 and a.kaynak != "yok":
         ad += f"_hiz{a.hiz_oran:g}"
     if a.hiz == "olcum" and a.kaynak != "yok":
-        ad += "_hizolcum"
+        ad += "_hizolcum" + (f"_p{a.hiz_pencere:g}" if a.hiz_pencere > 0 else "")
     if a.saglik == "bayrak" and a.kaynak != "yok":
-        ad += "_bayrak"
+        ad += "_bayrak" + (f"_n{a.bayrak_n}" if a.bayrak_n > 1 else "")
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
     hata_fn, hiz_fn, oynatma = None, None, None
     if not yok:
         dist, ene, sig, meas, guv = hata_dizisi(a.kaynak, a.bas)
+        # bayrak: kare, kendisiyle biten art arda bayrak_n güvenilmez karenin sonuncusuysa
+        art = np.zeros(len(guv), int)
+        for i, g in enumerate(guv):
+            art[i] = 0 if g else (art[i - 1] + 1 if i else 1)
+        bayrak = art >= a.bayrak_n
 
         def hata_fn(t, yol_m):
             i = min(int(np.searchsorted(dist, yol_m)), len(dist) - 1)
             dn, de = ene[i]
             if not np.isfinite(dn):
                 return (0.0, 0.0, 50.0, True)
-            fix = 0 if a.saglik == "bayrak" and not guv[i] else 3
+            fix = 0 if a.saglik == "bayrak" and bayrak[i] else 3
             return (float(dn), float(de), float(max(sig[i], 1.0)), False, fix)
         if a.hiz == "olcum":
-            ev, sv = hiz_hata_dizisi(a.kaynak, a.bas)
+            ev, sv = hiz_hata_dizisi(a.kaynak, a.bas, a.hiz_pencere)
             # Kare i-1 -> i ortalama hız hatası adımın orta noktasına konur, aralar mesafeye göre
             # doğrusal aradeğerlenir (NaN kareler atlanır). Kare başına basamak (6 sn'de 2-4 m/s
             # sıçrama) IMU ile çelişip EKF varyans failsafe'ini tetikliyordu.
@@ -125,7 +149,9 @@ def main():
                 return (float(np.interp(yol_m, orta[iyi], ev[iyi, 0])),
                         float(np.interp(yol_m, orta[iyi], ev[iyi, 1])), sv)
         oynatma = {"ucus": a.kaynak, "bas_orani": a.bas, "hiz": a.hiz, "saglik": a.saglik,
-                   "guvenilmez_orani": float(np.mean(~guv)),
+                   "guvenilmez_orani": float(np.mean(~guv)), "bayrak_n": a.bayrak_n,
+                   "fix0_orani": float(np.mean(bayrak)) if a.saglik == "bayrak" else 0.0,
+                   "hiz_pencere_s": a.hiz_pencere,
                    "hiz_oran": a.hiz_oran if a.hiz == "ar1" else None, "yol_km": float(dist[-1] / 1000),
                    "hata_medyan_m": float(np.nanmedian(np.hypot(*ene.T))),
                    "hata_p95_m": float(np.nanpercentile(np.hypot(*ene.T), 95)),

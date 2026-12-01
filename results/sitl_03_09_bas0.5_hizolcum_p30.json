@@ -1,0 +1,107 @@
+{
+  "kaynak": "09",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "09",
+    "bas_orani": 0.5,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.15404699738903394,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 30.0,
+    "hiz_oran": null,
+    "yol_km": 38.51854425649102,
+    "hata_medyan_m": 12.54478732630227,
+    "hata_p95_m": 107.39790409522776,
+    "esleme_orani": 0.7571801566579635,
+    "hiz_hata_medyan_ms": 2.085598722693395,
+    "hiz_sigma_ms": 2.5104350145880767,
+    "odometri_yok_orani": 0.0
+  },
+  "ekf_hazir_sn": 40.800867557525635,
+  "gps_kesildi_sn": 105.34843254089355,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": false,
+  "inis_eve_uzaklik_m": 14.309647281298345,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 12.514481512355196,
+  "kesinti_sonrasi_ekf_hata_p95_m": 29.33190542043554,
+  "kesinti_sonrasi_ekf_hata_max_m": 71.9227483537769,
+  "kesinti_sonrasi_yol_km": 9.612237209748496,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      328,
+      "Reached command #2"
+    ],
+    [
+      328,
+      "Mission: 3 WP"
+    ],
+    [
+      371,
+      "Reached command #3"
+    ],
+    [
+      371,
+      "Mission: 4 WP"
+    ],
+    [
+      590,
+      "Reached command #4"
+    ],
+    [
+      590,
+      "Mission: 5 WP"
+    ],
+    [
+      635,
+      "Reached command #5"
+    ],
+    [
+      635,
+      "Mission: 6 WP"
+    ],
+    [
+      853,
+      "Reached command #6"
+    ],
+    [
+      853,
+      "Mission: 7 RTL"
+    ],
+    [
+      1238,
+      "SIM Hit ground at 0.495775 m/s"
+    ]
+  ],
+  "basarili": false
+}

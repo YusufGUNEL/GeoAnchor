@@ -1,0 +1,121 @@
+{
+  "kaynak": "03",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "03",
+    "bas_orani": 0.3,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.06319702602230483,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 30.0,
+    "hiz_oran": null,
+    "yol_km": 51.71798631754557,
+    "hata_medyan_m": 8.388157537920158,
+    "hata_p95_m": 24.169605701703347,
+    "esleme_orani": 0.9330855018587361,
+    "hiz_hata_medyan_ms": 2.3652890009340415,
+    "hiz_sigma_ms": 3.4603958214911206,
+    "odometri_yok_orani": 0.0
+  },
+  "ekf_hazir_sn": 40.81755566596985,
+  "gps_kesildi_sn": 105.39619970321655,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1532.40876115169,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 12.594710201395241,
+  "kesinti_sonrasi_ekf_hata_p95_m": 345.10955265671714,
+  "kesinti_sonrasi_ekf_hata_max_m": 431.30602821774926,
+  "kesinti_sonrasi_yol_km": 4.638753248006167,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      574,
+      9
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      315,
+      "Reached command #2"
+    ],
+    [
+      315,
+      "Mission: 3 WP"
+    ],
+    [
+      358,
+      "Reached command #3"
+    ],
+    [
+      358,
+      "Mission: 4 WP"
+    ],
+    [
+      567,
+      "Reached command #4"
+    ],
+    [
+      567,
+      "Mission: 5 WP"
+    ],
+    [
+      574,
+      "EKF variance"
+    ],
+    [
+      574,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      575,
+      "EKF Failsafe Cleared"
+    ],
+    [
+      577,
+      "EKF Failsafe"
+    ],
+    [
+      592,
+      "SmartRTL deactivated: bad position"
+    ],
+    [
+      645,
+      "EKF Failsafe Cleared"
+    ],
+    [
+      673,
+      "SIM Hit ground at 0.508753 m/s"
+    ],
+    [
+      676,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}

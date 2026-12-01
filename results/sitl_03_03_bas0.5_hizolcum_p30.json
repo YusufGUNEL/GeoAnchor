@@ -1,0 +1,131 @@
+{
+  "kaynak": "03",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "03",
+    "bas_orani": 0.5,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.0390625,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 30.0,
+    "hiz_oran": null,
+    "yol_km": 36.80442426558149,
+    "hata_medyan_m": 7.946134884714051,
+    "hata_p95_m": 20.398347975550514,
+    "esleme_orani": 0.9583333333333334,
+    "hiz_hata_medyan_ms": 1.9541845203429185,
+    "hiz_sigma_ms": 3.4603958214911206,
+    "odometri_yok_orani": 0.0
+  },
+  "ekf_hazir_sn": 40.81800174713135,
+  "gps_kesildi_sn": 105.34353518486023,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1415.1263804493344,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 8.756704965631004,
+  "kesinti_sonrasi_ekf_hata_p95_m": 20.093341630851157,
+  "kesinti_sonrasi_ekf_hata_max_m": 28.304753136922322,
+  "kesinti_sonrasi_yol_km": 8.12688877490727,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      945,
+      9
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      312,
+      "Reached command #2"
+    ],
+    [
+      312,
+      "Mission: 3 WP"
+    ],
+    [
+      356,
+      "Reached command #3"
+    ],
+    [
+      356,
+      "Mission: 4 WP"
+    ],
+    [
+      563,
+      "Reached command #4"
+    ],
+    [
+      563,
+      "Mission: 5 WP"
+    ],
+    [
+      607,
+      "Reached command #5"
+    ],
+    [
+      607,
+      "Mission: 6 WP"
+    ],
+    [
+      818,
+      "Reached command #6"
+    ],
+    [
+      818,
+      "Mission: 7 RTL"
+    ],
+    [
+      945,
+      "EKF variance"
+    ],
+    [
+      945,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      946,
+      "Vibration compensation ON"
+    ],
+    [
+      960,
+      "SmartRTL deactivated: bad position"
+    ],
+    [
+      1044,
+      "SIM Hit ground at 0.503052 m/s"
+    ],
+    [
+      1051,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}
