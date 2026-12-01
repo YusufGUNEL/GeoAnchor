@@ -1,12 +1,12 @@
 {
-  "compass_a_deg": -8.43457023216675,
-  "compass_b_deg": -13.356267377474722,
-  "compass_c_deg": 6.785239769360049,
-  "scale": 1.0104627244022302,
-  "adim_medyan_duzeltmesiz_m": 8.670674345969951,
-  "adim_medyan_kalibrasyonlu_m": 4.4598469816538,
-  "son_hata_duzeltmesiz_m": 2802.6996350555223,
-  "son_hata_kalibrasyonlu_m": 638.6410362706702,
-  "ate_duzeltmesiz_m": 1238.426573742612,
-  "ate_kalibrasyonlu_m": 410.0034073501078
+  "compass_a_deg": -8.766049090746247,
+  "compass_b_deg": -13.756625812726694,
+  "compass_c_deg": 6.875793954951199,
+  "scale": 1.011795799067285,
+  "adim_medyan_duzeltmesiz_m": 8.664213424787972,
+  "adim_medyan_kalibrasyonlu_m": 4.479004760554073,
+  "son_hata_duzeltmesiz_m": 2798.4014697943353,
+  "son_hata_kalibrasyonlu_m": 647.7644331608293,
+  "ate_duzeltmesiz_m": 1240.1667915341925,
+  "ate_kalibrasyonlu_m": 415.8925374791148
 }

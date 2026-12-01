@@ -1,0 +1,131 @@
+{
+  "kaynak": "03",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0,
+    "EK3_SRC1_VELXY": 0,
+    "EK3_SRC1_VELZ": 0
+  },
+  "oynatilan_hata": {
+    "ucus": "03",
+    "bas_orani": 0.5,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.0390625,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 36.80442426558149,
+    "hata_medyan_m": 7.946134884714051,
+    "hata_p95_m": 20.398347975550514,
+    "esleme_orani": 0.9583333333333334,
+    "hiz_hata_medyan_ms": 2.424442587550599,
+    "hiz_sigma_ms": 3.64542005983929,
+    "odometri_yok_orani": 0.0546875
+  },
+  "ekf_hazir_sn": 40.80545711517334,
+  "sim_saat_orani_min": 0.9906155789827367,
+  "gps_kesildi_sn": 105.30203604698181,
+  "sim_sure_sn": 1211.6,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 4.463416089711518,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 8.690953853829747,
+  "kesinti_sonrasi_ekf_hata_p95_m": 19.432384400058677,
+  "kesinti_sonrasi_ekf_hata_max_m": 25.727450810659747,
+  "kesinti_sonrasi_yol_km": 9.599216986721046,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      831,
+      4
+    ],
+    [
+      1114,
+      9
+    ]
+  ],
+  "inis_kapisi_m": 25.0,
+  "inis_log": [
+    [
+      1114,
+      "LAND",
+      21.05246431135461,
+      0
+    ]
+  ],
+  "ekf_varyans_max": {
+    "hiz": 0.0,
+    "konum_yatay": 0.05147216096520424,
+    "konum_dikey": 0.002766659716144204,
+    "pusula": 0.016499510034918785
+  },
+  "ekf_varyans_pencere": "failsafe oncesi 10 sn",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      316,
+      "Reached command #2"
+    ],
+    [
+      316,
+      "Mission: 3 WP"
+    ],
+    [
+      360,
+      "Reached command #3"
+    ],
+    [
+      360,
+      "Mission: 4 WP"
+    ],
+    [
+      570,
+      "Reached command #4"
+    ],
+    [
+      570,
+      "Mission: 5 WP"
+    ],
+    [
+      615,
+      "Reached command #5"
+    ],
+    [
+      615,
+      "Mission: 6 WP"
+    ],
+    [
+      1210,
+      "SIM Hit ground at 0.495611 m/s"
+    ],
+    [
+      1212,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": true
+}

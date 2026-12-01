@@ -745,7 +745,8 @@ aynı oynatılan konum hatalarını kullanıyor:
 | uçuşun ölçülmüş odometri hızı (2-2,5 m/s hata) | 0/10 | 0/10 |
 | ölçülmüş, EKF hız kapısı 500 → 1000 | 2/9 | 4/9 |
 | ölçülmüş, kapı 1000, aşağıdaki düzeltmeyle (20 pencere) | 15/20 | 15/20 |
-| **hiç: EKF hız kaynağı kapalı, varsayılan kapı (20 pencere)** | **17/20** | **17/20** |
+| hiç: EKF hız kaynağı kapalı, varsayılan kapı (20 pencere) | 17/20 | 17/20 |
+| **hiç, artı GeoAnchor σ'sına bağlı iniş kapısı (20 pencere)** | **20/20** | **20/20** |
 
 İlk satır benim seçtiğim bir model, ölçüm değil. GeoAnchor'ın kendi odometrisinin
 gerçekten ürettiği hızla 10 koşunun 8'i EKF failsafe'iyle bitiyor.
@@ -777,13 +778,27 @@ düşüyor. Kötü bir hız ölçümü, hiç olmamasından kötü. Yoldaki hata 
 20 koşunun 12'sinde EKF yine 216-324 m (p95) sapıyor, GeoAnchor'ın yeniden
 çapa sıçramalarını izleyerek.
 
+**GeoAnchor yeniden emin olmadan inme.** Tutmayan üç koşuda kusur EKF'de değildi:
+EKF oynatılan GeoAnchor hatasını sadakatle izliyordu ve yere değmeden önceki son
+dakikada bu hata 40-360 m'ydi; eşleme yoktu, sağlık modelinin σ'sı 70-330 m'ydi. Araç, GeoAnchor
+kaybolduğunu bilirken inmişti. Yardımcı bilgisayar artık görevin son RTL'sinin
+yerine geçiyor (`--inis-kapisi 25`): GUIDED ile eve uç; σ 25 m'nin üstündeyse ya
+da son karede eşleme yoksa evin çevresinde 400 m'lik kare çiz, her köşede yeniden
+bak; σ ≤ 25 m olunca in (en çok 4 tur, sonra yine de in). Aynı 20 pencerede
+**20 koşunun 20'si başarılı**, eve 1,5-21,1 m. Rota 09 fazladan turu tam olarak
+önceden tutmayan üç pencerede yaptı (1,0-2,0 km fazla); kalan 17'si σ 17-23 m'de
+doğrudan indi. Oynatmayla ilgili bir çekince: hata dizisi uçulan yola göre
+sıralı, yani tur atınca kaydedilmiş uçuşun daha ilerisindeki kareler "görülüyor",
+evin çevresi değil. Gerçek bir kamera evin çevresini görür; orada eşleme tutar mı,
+o haritanın özelliği. Yoldaki kayma değişmedi (p95 ~325 m'ye kadar).
+
 Bununla ikinci bir düzenek düzeltmesi geldi: 16-18 SITL kopyası paralelken
 simülatör duvar saatinden yavaş işliyor, oynatma da hızı duvar saatine göre
 hesapladığı için ~%20 düşük hız gönderiyordu. Hız artık simülatörün kendi
 saatine (`SYSTEM_TIME`) göre ölçülüyor; düzeltmeyle tekrarlanan iki eski koşu
 eve 9,0 ve 19,6 m'ye iniyor (önce 9,2 ve 16,0).
 
-Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-33).
+Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-34).
 
 ---
 
@@ -894,7 +909,7 @@ python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-ar
 python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
 
 # otopilot döngüde (ArduPilot Windows SITL, yolu için bkz. sitl/ortak.py)
-python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --durgun 1 --hizsiz
+python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --durgun 1 --hizsiz --inis-kapisi 25
 
 # makale: IEEE sütun ölçüsünde İngilizce şekiller, ardından arXiv paketi
 python scripts/30_paper_figures.py

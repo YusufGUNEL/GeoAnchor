@@ -757,7 +757,8 @@ uses the same replayed position errors over five start windows on two routes:
 | the flight's measured odometry velocity (2–2.5 m/s error) | 0/10 | 0/10 |
 | measured, EKF velocity gate widened 500 → 1000 | 2/9 | 4/9 |
 | measured, gate 1000, harness fix below (20 windows) | 15/20 | 15/20 |
-| **none: EKF velocity source off, default gate (20 windows)** | **17/20** | **17/20** |
+| none: EKF velocity source off, default gate (20 windows) | 17/20 | 17/20 |
+| **none, plus a landing gate on GeoAnchor's σ (20 windows)** | **20/20** | **20/20** |
 
 The first row is a model I chose, not a measurement. With the velocity that
 GeoAnchor's own odometry actually produces, 8 of 10 runs end in an EKF failsafe.
@@ -792,13 +793,29 @@ velocity measurement is worse than none. The mid-route error is unchanged: in
 12 of 20 runs the EKF still drifts 216–324 m (p95), following GeoAnchor's
 re-anchoring jumps.
 
+**Do not land until GeoAnchor is confident again.** In those three misses the
+EKF was not at fault: it followed the replayed GeoAnchor error faithfully, and
+in the last minute before touchdown that error was 40–360 m, with no match
+and the health model's σ at 70–330 m. The vehicle had simply landed while GeoAnchor knew it was lost. So
+the companion now replaces the mission's final RTL (`--inis-kapisi 25`): fly
+home in GUIDED; if σ is above 25 m or the last frame had no match, fly a 400 m
+square around home and check again at each corner; land once σ ≤ 25 m (at most
+4 laps, then land anyway). With the same 20 windows, **20 of 20 runs succeed**,
+landing 1.5–21.1 m from home. Route 09 needed the extra loop in exactly the
+three windows that failed before (1.0–2.0 km extra); the other 17 landed
+straight away, at σ 17–23 m. A caveat on the replay: the error sequence is
+indexed by distance flown, so circling "sees" frames from further along the
+recorded flight, not the area around home. A real camera circling home sees
+home's surroundings, and whether those match is a property of that map.
+The mid-route drift is unchanged (p95 up to ~325 m).
+
 A second harness fix came with it: with 16–18 SITL copies in parallel the
 simulator runs slower than the wall clock, and the replay computed speed against
 the wall clock, so it sent velocities ~20% too low. Speed is now measured
 against the simulator's own clock (`SYSTEM_TIME`); two earlier runs repeated
 with the fix land 9.0 and 19.6 m from home (before: 9.2 and 16.0).
 
-The details, including every dead end, are in `ILERLEME.md` (phases 27–33).
+The details, including every dead end, are in `ILERLEME.md` (phases 27–34).
 
 ---
 
@@ -914,7 +931,7 @@ python scripts/20_multiflight.py --matcher xfeat-lg --tag xfeatlg_m4 --esleme-ar
 python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_saglik_karma
 
 # autopilot in the loop (ArduPilot Windows SITL, see sitl/ortak.py for its path)
-python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --durgun 1 --hizsiz
+python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --durgun 1 --hizsiz --inis-kapisi 25
 
 # manuscript: English figures at IEEE column width, then the arXiv tarball
 python scripts/30_paper_figures.py

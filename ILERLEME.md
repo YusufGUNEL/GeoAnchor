@@ -1917,3 +1917,54 @@ bayrağı → failsafe bağlantısı eksik.
 Sıradaki: 09'un dönüş kaymasını incelemek (σ/hAcc'nin yeniden çapa
 sıçramalarında yeterince büyümemesi mi?); hızsız yolu README'ye ana sonuç olarak
 taşımak; 2.1 tam yol (WSL + Gazebo) için onay.
+
+## Faz 34 — İniş kapısı: GeoAnchor emin olmadan inme, 20 pencerede 20 başarı (2026-12-02)
+
+Faz 33'te tutmayan üç koşu (09 %20, %45, %55) incelendi. Kök neden EKF değil:
+EKF oynatılan GeoAnchor hatasını izliyor, iniş noktasının eve uzaklığı o anki
+oynatılan hataya eşit. Yere değmeden önceki son dakikada oynatılan hata 40-360 m,
+eşleme yok, sağlık modelinin σ'sı 70-330 m. Araç, GeoAnchor kaybolduğunu
+bildirirken inmiş. (09 %20'de son anda yeniden çapa geliyor, EKF hatası 29 m'ye
+iniyor, ama araç alçalırken ~320 m kaymıştı ve 146 m'ye değdi.)
+
+`--inis-kapisi S` (`sitl/03_gps_kesintisi.py`): son görev noktasına varınca
+görevin RTL'si yerine GUIDED; eve git. Evde (EKF'ye göre 15 m içinde) son
+ölçümün σ'sı ≤ S, eşlemeli ve fix 3 ise LAND. Değilse evin çevresinde 400 m
+kenarlı kare (`--tur-kenar`), her köşede bak; kapı açıksa eve dön, evde yeniden
+bak. En çok 4 tur (`--tur-max`), sonra yine de in. Olaylar sonuçta `inis_log`.
+Kapı yalnız uçuşta elde olan bilgiye bakıyor (σ, eşleme), gerçek konuma değil.
+
+Aynı düzenekte süre sınırı simülasyon saatine alındı (GLOBAL_POSITION_INT.time_boot_ms,
+1800 sn; duvar saati 5400 sn emniyet). Sonuçta `sim_sure_sn`.
+
+S = 25 m, `--hiz olcum --durgun 1 --hizsiz`, 10'ar kopya paralel (sim/duvar oranı
+en düşük 0,96), `results/sitl_03_<uçuş>[_bas<oran>]_hizolcum_dur1_hizsizsrc0_kapi25.json`:
+
+| pencere | %10 | %15 | %20 | %25/27* | %30 | %35 | %40 | %45 | %50 | %55 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| uçuş 03 | 15,2 | 3,2 | 21,1 | 13,6* | 7,9 | 7,8 | 5,2 | 8,4 | 4,5 | 6,4 |
+| uçuş 09 | 8,1 | 7,7 | **5,3** | 7,3 | 16,4 | 12,2 | 17,8 | **1,5** | 8,5 | **4,8** |
+
+(eve uzaklık, m; 20/20 katı başarı, failsafe yok. Kalın: Faz 33'te 146, 41, 195 m.)
+
+Okuma:
+
+- Kapı yalnız önceden tutmayan üç pencerede devreye girdi: 09 %20 bir tam tur
+  ve 2 km fazla, %45 iki köşe (1,0 km), %55 dört köşe (2,0 km). Kalan 17 koşu
+  evde σ 17-23 m ile doğrudan indi, sonuçları Faz 33'tekine yakın (en büyük fark 09 %40: 6,1 → 17,8 m;
+  kapı orada tetiklenmedi; fark RTL yerine GUIDED+LAND'den mi koşu
+  oynamasından mı, ayrılmadı).
+- Çekince: oynatılan hata uçulan yola göre sıralı. Tur atmak, kaydedilmiş uçuşun
+  daha ilerisindeki karelere geçmek demek; evin çevresinin görüntüsü değil.
+  Gerçekte evin çevresinde eşleme tutar mı, o haritanın özelliği; kamera
+  düzeneğinde (2.3/2.4) bakılmalı.
+- Yoldaki kayma değişmedi (kesinti sonrası p95 20 koşunun 12'sinde 216-325 m).
+  Kapı inişi düzeltiyor, yolu değil.
+
+Ayrıca (Faz 33 notu, `scripts/32_tutarlilik.py`): "odometri son hata 2798"
+belgelerde yok, çünkü belgeler 2803 diyor. `scripts/06_odometry.py` ve
+`06b_vo_calibrate.py` yeniden koşuldu: npz'ler bire bir aynı çıkıyor (2798,4 m),
+json özetleri eski bir koşudan kalmış (2802,7). Doğru değerler: odometri son hata
+2798 m (2803 değil), sürüklenme %3,789 (%3,795), kalibrasyonlu son hata 648 m
+(639), %0,877 (%0,865). json'lar yenilendi; README/makaledeki sayılar henüz
+değiştirilmedi (makale arXiv'de, karar bekliyor).
