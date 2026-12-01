@@ -1,0 +1,133 @@
+{
+  "kaynak": "09",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "09",
+    "bas_orani": 0.5,
+    "hiz": "ar1",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.15404699738903394,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": 0.05,
+    "yol_km": 38.51854425649102,
+    "hata_medyan_m": 12.54478732630227,
+    "hata_p95_m": 107.39790409522776,
+    "esleme_orani": 0.7571801566579635
+  },
+  "ekf_hazir_sn": 40.652387619018555,
+  "gps_kesildi_sn": 105.32695317268372,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 15.55501427184828,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 19.982910038023856,
+  "kesinti_sonrasi_ekf_hata_p95_m": 30.240990104690493,
+  "kesinti_sonrasi_ekf_hata_max_m": 35.492919213165216,
+  "kesinti_sonrasi_yol_km": 9.618487046103702,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      136,
+      "EKF3 lane switch 1"
+    ],
+    [
+      136,
+      "EKF primary changed:1"
+    ],
+    [
+      137,
+      "EKF3 lane switch 0"
+    ],
+    [
+      137,
+      "EKF primary changed:0"
+    ],
+    [
+      238,
+      "EKF3 lane switch 1"
+    ],
+    [
+      238,
+      "EKF primary changed:1"
+    ],
+    [
+      315,
+      "Reached command #2"
+    ],
+    [
+      315,
+      "Mission: 3 WP"
+    ],
+    [
+      359,
+      "Reached command #3"
+    ],
+    [
+      359,
+      "Mission: 4 WP"
+    ],
+    [
+      566,
+      "Reached command #4"
+    ],
+    [
+      566,
+      "Mission: 5 WP"
+    ],
+    [
+      609,
+      "Reached command #5"
+    ],
+    [
+      609,
+      "Mission: 6 WP"
+    ],
+    [
+      818,
+      "Reached command #6"
+    ],
+    [
+      818,
+      "Mission: 7 RTL"
+    ],
+    [
+      1196,
+      "SIM Hit ground at 0.502064 m/s"
+    ],
+    [
+      1198,
+      "Disarming motors"
+    ],
+    [
+      1198,
+      "EKF primary changed:0"
+    ]
+  ],
+  "basarili": true
+}

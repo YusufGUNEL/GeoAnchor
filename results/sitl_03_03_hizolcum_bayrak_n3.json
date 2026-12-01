@@ -1,0 +1,133 @@
+{
+  "kaynak": "03",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "03",
+    "bas_orani": 0.3,
+    "hiz": "olcum",
+    "saglik": "bayrak",
+    "guvenilmez_orani": 0.06319702602230483,
+    "bayrak_n": 3,
+    "fix0_orani": 0.040892193308550186,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 51.71798631754557,
+    "hata_medyan_m": 8.388157537920158,
+    "hata_p95_m": 24.169605701703347,
+    "esleme_orani": 0.9330855018587361,
+    "hiz_hata_medyan_ms": 2.5696635427181844,
+    "hiz_sigma_ms": 3.64542005983929,
+    "odometri_yok_orani": 0.05762081784386617
+  },
+  "ekf_hazir_sn": 40.84579658508301,
+  "gps_kesildi_sn": 105.33698034286499,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1894.1544579945319,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 15.639727926014013,
+  "kesinti_sonrasi_ekf_hata_p95_m": 142.4951039394048,
+  "kesinti_sonrasi_ekf_hata_max_m": 153.61482443271305,
+  "kesinti_sonrasi_yol_km": 4.9286617353874,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      631,
+      9
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      325,
+      "Reached command #2"
+    ],
+    [
+      325,
+      "Mission: 3 WP"
+    ],
+    [
+      369,
+      "Reached command #3"
+    ],
+    [
+      369,
+      "Mission: 4 WP"
+    ],
+    [
+      585,
+      "Reached command #4"
+    ],
+    [
+      585,
+      "Mission: 5 WP"
+    ],
+    [
+      630,
+      "EKF3 lane switch 1"
+    ],
+    [
+      630,
+      "EKF primary changed:1"
+    ],
+    [
+      631,
+      "EKF variance"
+    ],
+    [
+      631,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      638,
+      "EKF3 IMU0 stopped aiding"
+    ],
+    [
+      638,
+      "EKF3 IMU1 stopped aiding"
+    ],
+    [
+      638,
+      "Glitch cleared"
+    ],
+    [
+      645,
+      "SmartRTL deactivated: bad position"
+    ],
+    [
+      730,
+      "SIM Hit ground at 0.500344 m/s"
+    ],
+    [
+      732,
+      "Disarming motors"
+    ],
+    [
+      732,
+      "EKF primary changed:0"
+    ]
+  ],
+  "basarili": false
+}

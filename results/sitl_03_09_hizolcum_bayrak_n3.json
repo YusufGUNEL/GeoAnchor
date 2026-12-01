@@ -1,0 +1,94 @@
+{
+  "kaynak": "09",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0
+  },
+  "oynatilan_hata": {
+    "ucus": "09",
+    "bas_orani": 0.3,
+    "hiz": "olcum",
+    "saglik": "bayrak",
+    "guvenilmez_orani": 0.17318435754189945,
+    "bayrak_n": 3,
+    "fix0_orani": 0.10986964618249534,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 54.271740342314445,
+    "hata_medyan_m": 11.605195678427544,
+    "hata_p95_m": 124.42953052102379,
+    "esleme_orani": 0.7467411545623837,
+    "hiz_hata_medyan_ms": 2.4090231276527367,
+    "hiz_sigma_ms": 3.329970554125423,
+    "odometri_yok_orani": 0.0074487895716946
+  },
+  "ekf_hazir_sn": 40.79645323753357,
+  "gps_kesildi_sn": 105.37397885322571,
+  "ulasilan": [
+    1
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1932.1550992942944,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 25.942003686777372,
+  "kesinti_sonrasi_ekf_hata_p95_m": 390.2757482925752,
+  "kesinti_sonrasi_ekf_hata_max_m": 392.4507088870902,
+  "kesinti_sonrasi_yol_km": 2.012003947934348,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      312,
+      9
+    ]
+  ],
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      312,
+      "EKF variance"
+    ],
+    [
+      312,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      319,
+      "EKF3 IMU1 stopped aiding"
+    ],
+    [
+      319,
+      "EKF3 IMU0 stopped aiding"
+    ],
+    [
+      319,
+      "Glitch cleared"
+    ],
+    [
+      326,
+      "SmartRTL deactivated: bad position"
+    ],
+    [
+      411,
+      "SIM Hit ground at 0.496500 m/s"
+    ],
+    [
+      413,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}

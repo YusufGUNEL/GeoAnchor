@@ -1670,3 +1670,78 @@ Sıradaki: (1) hız düzgünleştirmesini kuvvetlendirmek (daha uzun pencere ya 
 odometriyi IMU'dan ayrı bir filtreyle birleştirmek) ve aynı 10 koşuyu
 tekrarlamak; (2) bayrak için "art arda N kare" kuralı; (3) Faz 28 sonuçlarının
 AR(1) hızla aynı 5 pencerede tekrarı (karşılaştırmayı eşitlemek için).
+
+## Faz 30 — Hız düzgünleştirmesi, art arda N kare bayrak, AR(1) ile eşit karşılaştırma (2026-12-01)
+
+Faz 29'un üç maddesi koşuldu. Düzen aynı: 03 ve 09 rotaları × 5 başlangıç
+penceresi, başarı = bütün görev noktaları, disarm ve gerçek eve ≤ 30 m.
+
+**Hızı 30 sn kayan ortalamayla vermek** (`--hiz-pencere 30`). Kare i'nin hızı veri
+zamanında ±15 sn içindeki odometri hızlarının ortalaması; hata = bu ortalama −
+karenin gerçek hızı, yani düzgünleştirmenin gecikme hatası da içinde. Hız hatası
+medyanı 2,4-2,6 m/s'den 2,0-2,7 m/s'ye, σ 03'te 3,6'dan 3,5'e, 09'da 3,3'ten
+2,5 m/s'ye iniyor. Görev sütunu ulaşılan nokta / 7:
+
+| pencere | uçuş 03: görev, eve iniş | uçuş 09: görev, eve iniş |
+|---|---|---|
+| %10 | 1/7, failsafe 192. sn, 1270 m | 3/7, failsafe 553. sn, 1352 m |
+| %20 | 3/7, failsafe 404. sn, 2179 m | 6/7, failsafe 1091. sn, 509 m |
+| %30 | 4/7, failsafe 574. sn, 1532 m | 1/7, failsafe 280. sn, 1669 m |
+| %40 | 1/7, failsafe 107. sn, 1066 m | 5/7, failsafe 850. sn, 2566 m |
+| %50 | 6/7, failsafe 945. sn, 1415 m | 6/7 + RTL, failsafe yok, eve 14,3 m'de yere değdi, disarm yok |
+
+`results/sitl_03_<uçuş>[_bas<oran>]_hizolcum_p30.json`. 0/10 başarılı, 9'unda
+EKF varyans failsafe'i. Aradeğerlemeye (Faz 29) göre iyileşme yok: hatanın
+gürültü kısmı azalıyor, gecikme kısmı ekleniyor; dönüşlerde 15 sn geriden gelen
+hız IMU ile çelişiyor.
+
+**Bayrak, art arda 3 güvenilmez karede** (`--saglik bayrak --bayrak-n 3`, %30
+penceresi, aradeğerli ölçülmüş hız). fix_type 0 alan kare oranı 03'te %6'dan
+%4'e, 09'da %17'den %11'e iniyor:
+
+| rota | yalnız hAcc = σ | bayrak, N = 1 | bayrak, N = 3 |
+|---|---|---|---|
+| 03 | 5/7, failsafe 754. sn, 2072 m | 3/7, failsafe 472. sn, 1714 m | 4/7, failsafe 631. sn, 1894 m |
+| 09 | 7/7, 30,1 m | 1/7, failsafe 272. sn, 1760 m | 1/7, failsafe 312. sn, 1932 m |
+
+N = 3 de bayraksızdan kötü. fix_type 0'ın her verilişi GPS2'yi düşürüyor; bu
+düzende onu sürdürebilecek başka konum kaynağı olmadığı için N'nin büyüklüğü
+sonucu kurtarmıyor, yalnız erteliyor.
+
+**AR(1) hız (σ = %5·|v|, τ 20 sn) aynı 5 pencerede**, Faz 28 karşılaştırmasını
+eşitlemek için:
+
+| pencere | uçuş 03: görev, eve iniş | uçuş 09: görev, eve iniş |
+|---|---|---|
+| %10 | 6/7 + RTL, eve 9,4 m'de yere değdi, disarm yok | 7/7, **27,7 m** |
+| %20 | 6/7 + RTL, 11,8 m'de yere değdi, disarm yok | 1/7, failsafe 228. sn, 1379 m |
+| %30 | 7/7, **12,5 m** | 7/7, **17,2 m** |
+| %40 | 6/7 + RTL, 7,1 m'de yere değdi, disarm yok | 6/7 + RTL, 19,9 m'de yere değdi, disarm yok |
+| %50 | 7/7, **11,3 m** | 7/7, **15,6 m** |
+
+`results/sitl_03_<uçuş>[_bas<oran>].json`. Katı ölçütle 5/10. Disarm olmayan 4
+koşuda araç RTL'yi bitirip ~0,5 m/s ile eve 7-20 m'de yere değiyor (STATUSTEXT
+"SIM Hit ground", 1188-1192. sn), ama ölçüm döngüsünün 1800 sn sınırına kadar
+geçen ~600 sn'de disarm olmuyor. Yere değme ölçütüyle 9/10. Disarm'ın neden
+gelmediği incelenmedi; iniş algılayıcısı EKF'nin dikey ya da yatay hızını
+durgun görmüyor olabilir. Ölçülmüş hızın 30 sn ortalamalı %50 koşusunda da aynı
+şey var.
+
+Okuma:
+
+- Belirleyici olan konum hatası değil, hız hatası. Aynı konum dizileriyle hız
+  hatası %5·|v| (≈ 0,75 m/s, yavaş değişen) iken 10 koşunun 9'unda araç eve
+  ≤ 30 m'ye dönüyor; ölçülmüş odometri hızıyla (2-2,5 m/s) aradeğerli 0/10,
+  30 sn ortalamalı 1/10 (yere değme).
+- Ölçülmüş hızı sonradan düzgünleştirmek ve sağlık bayrağını seyreltmek bu açığı
+  kapatmıyor. 5-7 sn arayla gelen kare-kare odometri, EKF'ye hız olarak
+  verilebilecek kalitede değil.
+- AR(1)'deki tek düşüş (09 %20) Faz 28'de de vardı: konum hatası sakin, failsafe
+  hızdan.
+- Hâlâ tek tohum: pencereler deterministik dizinin farklı bölümleri, AR(1)
+  gürültüsünün tohumu sabit.
+
+Sıradaki: (1) failsafe'in kaynağını ayırmak: GPS_INPUT'ta hızı yok sayılan
+alan olarak göndermek (yalnız konum) ve hız sAcc'sini kare kare ölçülen hataya
+göre vermek; (2) RTL sonrası disarm olmamasının nedeni; (3) 2.1 tam yol (WSL +
+Gazebo) için onay.
