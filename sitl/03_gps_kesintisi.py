@@ -110,6 +110,8 @@ def main():
                     help="--saglik bayrak ile: fix_type 0 için art arda kaç güvenilmez kare")
     ap.add_argument("--vel-gate", type=int, default=0,
                     help="EK3_VEL_I_GATE (varsayılan 500); failsafe'i hız inovasyon oranı ≥ 1,6 tetikliyor")
+    ap.add_argument("--kopya", type=int, default=0,
+                    help="SITL kopya numarası (paralel koşular için; portlar 10'ar kayar)")
     ap.add_argument("--durgun", type=float, default=0.0,
                     help="m/s; > 0 ise hız hatası min(1, |v|/durgun) ile ölçeklenir (duran araçta ~0)")
     ap.add_argument("--hiz-oran", type=float, default=0.05,
@@ -170,7 +172,7 @@ def main():
             oynatma.update({"hiz_hata_medyan_ms": float(np.nanmedian(np.hypot(*ev.T))),
                             "hiz_sigma_ms": sv, "odometri_yok_orani": float(np.mean(np.isnan(ev[:, 0])))})
 
-    s = Sitl(HOME, speedup=1, params=prm)
+    s = Sitl(HOME, speedup=1, params=prm, instance=a.kopya)
     src = None
     out = {"kaynak": a.kaynak, "parametre": prm, "oynatilan_hata": oynatma}
     iz = []            # (t, gerçek lat, lon, ekf lat, lon, kesinti_sonrasi, gps2 gönderilen sigma)
@@ -178,7 +180,8 @@ def main():
     try:
         if not yok:
             src = KonumKaynagi("gps_input", gecikme_s=0.2, hata_fn=hata_fn, gps_id=1, uydu=6,
-                               hiz_oran=a.hiz_oran, hiz_hata_fn=hiz_fn, durgun_v=a.durgun)
+                               hiz_oran=a.hiz_oran, hiz_hata_fn=hiz_fn, durgun_v=a.durgun,
+                               instance=a.kopya)
         out["ekf_hazir_sn"] = s.wait_ekf_ok(timeout=120)
         wps = [offset_latlon(HOME[0], HOME[1], n, e) + (ALT,) for n, e in ROTA]
         s.upload_mission(wps)

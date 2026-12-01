@@ -754,12 +754,16 @@ metre sapıyor, sonra GeoAnchor'ın konumu onu geri çekiyor. Yani GeoAnchor'la
 uçmanın darboğazı mutlak konum değil, hız ölçümü.
 
 **Bulunan ve düzeltilen bir test düzeneği hatası.** Birkaç koşuda araç eve yakın
-yere değiyor ama hiç disarm olmuyor. Hata modeli, araç dururken de hız hatası
-ekliyor. EKF olmayan bir kayma görüyor, konum denetleyicisi yerde ~27° yatış
-istiyor, iniş algılayıcısı da bunu hâlâ uçuyor sayıyor. Duran bir kamera ~0 hız
-verir; `--durgun` artık hatayı hızla ölçekliyor. Bu koşular yeniden yapılıyor.
+yere değiyor ama hiç disarm olmuyordu. Hata modeli, araç dururken de hız hatası
+ekliyordu. EKF olmayan bir kayma görüyor, konum denetleyicisi yerde ~27° yatış
+istiyor, iniş algılayıcısı da bunu hâlâ uçuyor sayıyordu. Duran bir kamera ~0 hız
+verir; `--durgun` hatayı hızla ölçekliyor (1 m/s altında; köşeleri de kapsıyor).
+Bununla, ölçülmüş hız ve genişletilmiş kapıyla **şimdiye kadar 7 koşunun 7'si
+başarılı**, hepsi eve ≤ 18,2 m inip disarm oluyor; üç pencere daha koşulacak.
+EKF yine de dördünde yolda 200-270 m (p95) sapıyor, sonra GeoAnchor'ın konumu onu
+geri çekiyor: iniş iyi, yoldaki doğruluk değil.
 
-Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-31).
+Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-32).
 
 ---
 

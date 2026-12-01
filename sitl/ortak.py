@@ -11,6 +11,7 @@ pymavlink ile SERIAL0 (tcp:5760) üzerinden konuşulur.
 from __future__ import annotations
 
 import math
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -28,18 +29,24 @@ class Sitl:
                  log: Path | None = None, instance: int = 0, params: dict | None = None):
         """params: açılışta yüklenecek ek parametreler (yeniden başlatma gerektirenler dahil)."""
         self.home = home
-        (SITL_DIR / "eeprom.bin").unlink(missing_ok=True)
+        # Her kopya kendi klasöründe: eeprom.bin, ek.parm ve logs/ paylaşılırsa paralel koşular
+        # birbirinin dosyasını ezer. Kopya 0 eski yerde kalır.
+        d = SITL_DIR if instance == 0 else SITL_DIR / f"i{instance}"
+        if instance:
+            d.mkdir(exist_ok=True)
+            shutil.copy(SITL_DIR / "copter.parm", d)
+        (d / "eeprom.bin").unlink(missing_ok=True)
         defaults = "copter.parm"
         if params:
-            (SITL_DIR / "ek.parm").write_text(
+            (d / "ek.parm").write_text(
                 "".join(f"{k} {v}" + chr(10) for k, v in params.items()), encoding="ascii")
             defaults += ",ek.parm"
-        self.logf = open(log or (SITL_DIR.parent / "sitl_log.txt"), "w")
+        self.logf = open(log or (SITL_DIR.parent / f"sitl_log{instance or ''}.txt"), "w")
         h = ",".join(str(x) for x in home)
         self.proc = subprocess.Popen(
             [str(SITL_DIR / "ArduCopter.exe"), "--model", "+", "--speedup", str(speedup),
              "--home", h, "--defaults", defaults, f"-I{instance}"],
-            cwd=SITL_DIR, stdout=self.logf, stderr=subprocess.STDOUT)
+            cwd=d, stdout=self.logf, stderr=subprocess.STDOUT)
         self.m = mavutil.mavlink_connection(f"tcp:127.0.0.1:{5760 + 10 * instance}",
                                             retries=30, source_system=255)
         self.m.wait_heartbeat(timeout=60)

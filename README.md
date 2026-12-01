@@ -766,14 +766,18 @@ the bad velocity and drifts hundreds of metres mid-route before GeoAnchor's
 position pulls it back. So the bottleneck for flying on GeoAnchor is the
 velocity measurement, not the absolute position.
 
-**A test-harness bug, found and being fixed.** Several runs touch down near home
-but never disarm. The error model adds its velocity error even when the vehicle
-is standing still. The EKF sees a drift that is not there, the position
-controller commands ~27° of roll on the ground, and the land detector treats
-that as still flying. A stationary camera would report ~0 velocity, so
-`--durgun` now scales the error with speed. Those runs are being repeated.
+**A test-harness bug, found and fixed.** Several runs touched down near home
+but never disarmed. The error model added its velocity error even when the
+vehicle was standing still. The EKF saw a drift that was not there, the
+position controller commanded ~27° of roll on the ground, and the land detector
+treated that as still flying. A stationary camera would report ~0 velocity, so
+`--durgun` scales the error with speed (below 1 m/s, which also covers corners).
+With it, measured velocity and the widened gate, **7 of 7 runs so far succeed**,
+all landing and disarming within 18.2 m of home; three windows are still to run.
+The EKF still drifts 200–270 m (p95) mid-route in four of them before
+GeoAnchor's position pulls it back, so the landing is good and the path is not.
 
-The details, including every dead end, are in `ILERLEME.md` (phases 27–31).
+The details, including every dead end, are in `ILERLEME.md` (phases 27–32).
 
 ---
 

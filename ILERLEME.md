@@ -1791,3 +1791,61 @@ Okuma:
 Sıradaki: (1) disarm olmamasının nedeni; (2) GPS_INPUT'u hızsız göndermek
 (hız alanı yok sayılan) ve kapı 500 ile denemek; (3) 03 %50'nin ilk bacakta
 takılması; (4) 2.1 tam yol (WSL + Gazebo) için onay.
+
+## Faz 32 — Disarm olmamasının kökü test düzeneğinde; duran araçta hız hatası (2026-12-01)
+
+**Kök.** Faz 30-31'de birkaç koşu eve yakın yere değip hiç disarm olmuyordu.
+SITL kayıtları (disarm olmayan 09 %40 ile olan 09 %50, kapı 1000): yerdeyken
+istenen yatış ~27,5°, yunuslama ~15° (olan koşuda 0-4°). İniş algılayıcısı
+"LAND_COMPLETE_MAYBE"de kalıyor, "LAND_COMPLETE"e geçmiyor: büyük açı isteği
+sayacı sıfırlıyor. Açı isteğinin nedeni hız hatası modeli: hata uçulan yola
+bağlı, araç durunca yol artmıyor ve hata son değerinde donuyor; AR(1)'de de
+taban 0,5 m/s. EKF olmayan bir kaymayı düzeltmeye çalışıyor. Duran bir kamera
+aynı kareyi görür, odometri ~0 verir; yani bu GeoAnchor'ın değil test
+düzeneğinin hatası.
+
+**Düzeltme** `--durgun 1.0` (`sitl/ortak.py`): gönderilen hız hatası
+min(1, |v| / 1 m/s) ile ölçekleniyor. Varsayılan kapalı, önceki sonuçlar aynen
+tekrarlanabilir. Bu yalnız inişi değil, aracın 1 m/s altına yavaşladığı her anı
+(köşeler, kalkış, iniş) etkiliyor.
+
+Ölçülmüş hız, kapı 1000, `--durgun 1.0`
+(`results/sitl_03_<uçuş>[_bas<oran>]_hizolcum_vg1000_dur1.json`):
+
+| pencere | uçuş 03 | uçuş 09 |
+|---|---|---|
+| %10 | 7/7, disarm, **2,5 m** | 7/7, disarm, **18,0 m** |
+| %20 | 7/7, disarm, **14,8 m** | koşu yarıda (PC kapandı) |
+| %30 | 7/7, disarm, **9,2 m** | koşu yarıda (PC kapandı) |
+| %40 | koşu yarıda (PC kapandı) | 7/7, disarm, **18,2 m** |
+| %50 | 7/7, disarm, **6,0 m** | 7/7, disarm, **9,3 m** |
+
+Koşulan 7 koşunun 7'si katı ölçütü tutuyor (Faz 31'de aynı ayarla düzeltmesiz
+2/9). Kalan 3 pencere yarın.
+
+Okuma:
+
+- Disarm sorunu tamamen kalktı: 7/7 disarm, hepsi eve ≤ 18,2 m.
+- 03 %10 düzeltmesiz failsafe'e düşmüştü (396. sn, 2211 m); şimdi 2,5 m'de. Yani
+  düzeltme yavaş anlardaki hız hatasını da kaldırıyor ve bu, sonucu
+  değiştiriyor. Hız oranı bu koşuda yine 1,64'e çıktı ama failsafe gelmedi.
+- EKF yine de yolda sapıyor: 7 koşunun 4'ünde kesinti sonrası EKF hatası p95
+  200-270 m, sonra GeoAnchor konumuyla toparlanıyor. Eve iniş iyi; yoldaki
+  doğruluk değil.
+- Hâlâ tek tohum ve kapı 1000 (varsayılan 500 değil).
+
+**03 %50'nin ilk bacakta takılması (Faz 31) altyapı arızası.** SITL kaydında
+uçuş normal (ilk görev noktası kalkıştan ~105 sn sonra); ama simülasyon saati
+ilk bacakta ~20 dk duvar saati boyunca durmuş, betik süreyi duvar saatiyle
+ölçtüğü için GPS'i 1327. sn'de kesip sınıra takıldı. Paralel kopyada yeniden
+koşuldu (düzeltmesiz, Faz 31 ayarı; dosyanın üstüne yazıldı): GPS 105. sn'de
+kesildi, 6/7 + RTL, eve 13,3 m'de yere değdi, disarm yok. Faz 31 böylece 10
+geçerli koşu: failsafe 1/10, katı 2/10, eve ≤ 30 m yere değme 5/10.
+
+**Paralel koşu.** `--kopya N`: her SITL kopyası `D:\GeoAnchorData\sitl\copter\iN`
+klasöründe kendi eeprom/parametre/log dosyalarıyla, portlar 10'ar kayarak.
+5 kopya aynı anda koştu; dördü de ilk görev noktasına 105. sn'de vardı, yani
+saat geri kalmadı. Bir kopya ~14 MB + betik ~100 MB RAM, işlemci %11.
+
+Sıradaki: kalan 3 pencere + 03 %50 tekrarı; her rotada çok tohum (paralel);
+kapı 500 + `--durgun` (kapı genişletmeye gerek kaldı mı?); hızsız GPS_INPUT.
