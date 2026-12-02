@@ -2116,3 +2116,50 @@ Okuma:
 2.5 kamerasız düzenekte kontrolün iki parçası da tutuyor: 3 iyi rotada görev
 (03 10/10, 09 10/10, 05 8/9), zayıf rotada bayrak → failsafe (08 9/9). Eksik:
 kamera (2.3/2.4).
+
+---
+
+## Faz 36 — İkinci veri kümesi: VPAIR (2026-12-02)
+
+Tek veri kümesi (UAV-VisLoc, Çin) açığı. VPAIR: Almanya, Bonn güneyi–Eifel,
+tek uçuş, 2706 kare, 106 km, yerden medyan ~310 m, 800×600 aşağı bakan kamera,
+sonbahar; lisans yalnız akademik kullanım.
+
+**Harita:** VPAIR'in kendi referans görüntüleri kare başına gerçek konumda
+render, konum sızdırır; kullanılmadı. Yerine eyaletlerin açık ortofotosu
+(`scripts/50_vpair_harita.py`): NRW DOP (dl-de/zero-2-0) + Rheinland-Pfalz
+DOP20 (dl-de/by-2-0, ©GeoBasis-DE / LVermGeoRP 2026), yörüngenin ±2 km
+koridoru, 0,5 m/px, EPSG:4326. 496 blok, 42'sinde NRW boşluğu RLP'den.
+Koridor dışı siyah; `build_tiles` yarısı boş karoyu artık atlıyor (UAV-VisLoc
+haritalarında etkisi yok). 23 002 karo.
+
+**Yükleyici** (`scripts/51_vpair_ucus.py`) VPAIR'i UAV-VisLoc klasör düzenine
+çeviriyor, hat değişmeden koşuyor (`20_multiflight.py --veri`). Deneyle
+belirlenenler:
+- görüntü yönü: Phi1 = yaw (ofset 0, ayna yok). LoFTR ile 30 düz karede
+  bu kural 22/30 eşleşti, diğer yedi aday 0/30. (SIFT mevsim farkında hiçbir
+  adayı ayıramadı.)
+- eğim/yalpa işaretleri: 274 karede ileri = +1,19·h·tan(pitch),
+  sağ = −1,18·h·tan(roll) → Kappa = +pitch, Omega = +roll.
+- irtifa deniz seviyesine göre (elipsoit değil): geoit çıkarılınca beklenen
+  ölçek 0,349 m/px, ardışık karelerden ölçülen 0,415, çıkarılmayınca 0,412.
+  AGL = altitude − Copernicus GLO-30.
+
+**Sonuç** (kalibrasyon ilk %20, ölçüm tüm uçuş, `results/20_multiflight_vpair_*.json`):
+
+| eşleyici | kapsama | medyan | p90 | ≤10 m | kalibrasyon |
+|---|---|---|---|---|---|
+| xfeat-lg | %100 | **7,70 m** | 437,5 m | %58,7 | 9,4 → 1,3 m |
+| LoFTR | %100 | **8,53 m** | 562,6 m | | 11,7 → 0,7 m |
+
+Medyan UAV-VisLoc'un en iyi uçuşu (03, 8,35 m) düzeyinde: yöntem başka ülke,
+kamera, mevsim ve harita kaynağında değişmeden çalışıyor. p90'ı kayıplar
+taşıyor: ~49, ~79 ve ~90. km'de yoğun sonbahar ormanı üstünde ölçüm %0'a
+düşüyor, yalnız odometriyle sürükleniyor (xfeat-lg en kötü 19,9 km; tek bir
+yanlış kabul). Hepsinden kendiliğinden dönüyor, rota sonu 5-6 m. Zayıflık:
+kayıptan sonra yeniden yakalama yavaş — 2040. karede açık bir köy görünüyor
+ama tahmin zaten uzakta olduğu için eşleşmiyor.
+
+Açık: eşleme oranı (yasa VPAIR'de tutuyor mu; `21_why_flights_differ.measure`
+`DATA` VPAIR'e çevrilerek), kare başına ölçek (AGL p5-p95 ±%20) çeşidi,
+README'ye tablo.

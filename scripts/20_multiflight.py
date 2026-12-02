@@ -181,11 +181,16 @@ def main():
     ap.add_argument("--esleme-araligi", type=int, default=1)
     ap.add_argument("--flights", default=None,
                     help="bosluklu liste; verilmezse hazir olanlarin hepsi")
+    ap.add_argument("--veri", default=None,
+                    help="ucus klasorlerinin koku (varsayilan UAV-VisLoc tam kume); "
+                         "VPAIR icin <veri>/vpair/ucus, ucus kimligi vp")
     a = ap.parse_args()
 
     set_out(a.tag)
-    global STRIDE, ESLEME_ARALIGI
+    global STRIDE, ESLEME_ARALIGI, DATA
     STRIDE, ESLEME_ARALIGI = a.stride, a.esleme_araligi
+    if a.veri:
+        DATA = a.veri
     ready = (a.flights.split() if a.flights else
              (ROOT / "data" / "ready_flights.txt").read_text().split())
     done = load_done()

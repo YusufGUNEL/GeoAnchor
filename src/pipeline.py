@@ -126,14 +126,20 @@ def build_tiles(sat: SatelliteMap, emb: Dinov2Embedder, cache_dir: Path,
     x0, y0, lat, lon, tile_px, grid = build_tile_grid(sat, TILE_M, STRIDE_M)
     n = len(x0)
     out = np.zeros((n, emb.dim), dtype=np.float32)
+    dolu = np.ones(n, bool)
     buf, idx = [], []
     for i in range(n):
         t = sat.read_window(int(x0[i]), int(y0[i]), tile_px, tile_px)
+        # koridor haritalarında (VPAIR) kapsam dışı siyah: yarısı boş karo atlanır
+        dolu[i] = (t.max(axis=2) > 0).mean() >= 0.5
+        if not dolu[i] and i < n - 1:
+            continue
         buf.append(cv2.resize(t, (448, 448), interpolation=cv2.INTER_AREA))
         idx.append(i)
         if len(buf) == 24 or i == n - 1:
             out[idx] = emb.embed(np.stack(buf), batch=24)
             buf, idx = [], []
+    lat, lon, out = lat[dolu], lon[dolu], out[dolu]
     np.savez_compressed(p, lat=lat, lon=lon, emb=out)
     return lat, lon, out
 
