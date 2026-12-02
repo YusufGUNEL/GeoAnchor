@@ -1,0 +1,207 @@
+{
+  "kaynak": "08",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0,
+    "EK3_SRC1_VELXY": 0,
+    "EK3_SRC1_VELZ": 0
+  },
+  "oynatilan_hata": {
+    "ucus": "08",
+    "bas_orani": 0.3,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.6160220994475138,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 73.42492837981146,
+    "hata_medyan_m": 54.56290296632292,
+    "hata_p95_m": 2425.0667681798914,
+    "esleme_orani": 0.39779005524861877,
+    "kayip_yol_m": null,
+    "kayip_sigma_m": null,
+    "kayip_dizi_yol_m": null,
+    "hiz_hata_medyan_ms": 6.539844528542297,
+    "hiz_sigma_ms": 10.260901081416426,
+    "odometri_yok_orani": 0.008287292817679558
+  },
+  "ekf_hazir_sn": 40.80604267120361,
+  "sim_saat_orani_min": 0.1549207655749807,
+  "gps_kesildi_sn": 135.59494066238403,
+  "sim_sure_sn": 1733.6,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 1390.750388724011,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 25.237169979200864,
+  "kesinti_sonrasi_ekf_hata_p95_m": 1363.5974772940026,
+  "kesinti_sonrasi_ekf_hata_max_m": 1396.9901259654218,
+  "kesinti_sonrasi_yol_km": 13.674630683980858,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      1374,
+      4
+    ],
+    [
+      2143,
+      9
+    ]
+  ],
+  "inis_kapisi_m": 25.0,
+  "inis_log": [
+    [
+      1697,
+      "kose0",
+      202.34205525375717,
+      0
+    ],
+    [
+      1758,
+      "kose1",
+      308.9882301246548,
+      0
+    ],
+    [
+      1805,
+      "kose2",
+      385.14108820316665,
+      0
+    ],
+    [
+      1864,
+      "kose3",
+      472.5143078884426,
+      0
+    ],
+    [
+      2001,
+      "kose0",
+      861.3363555013873,
+      1
+    ],
+    [
+      2111,
+      "eve",
+      932.9217813627954,
+      1
+    ],
+    [
+      2143,
+      "LAND",
+      960.2725483185732,
+      1
+    ]
+  ],
+  "kayip_ilan": null,
+  "ekf_varyans_max": {
+    "hiz": 0.0,
+    "konum_yatay": 0.0880897268652916,
+    "konum_dikey": 0.011647040024399757,
+    "pusula": 0.05639629811048508
+  },
+  "ekf_varyans_pencere": "failsafe oncesi 10 sn",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      136,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      379,
+      "Reached command #2"
+    ],
+    [
+      379,
+      "Mission: 3 WP"
+    ],
+    [
+      431,
+      "Reached command #3"
+    ],
+    [
+      431,
+      "Mission: 4 WP"
+    ],
+    [
+      942,
+      "Reached command #4"
+    ],
+    [
+      942,
+      "Mission: 5 WP"
+    ],
+    [
+      1035,
+      "Reached command #5"
+    ],
+    [
+      1035,
+      "Mission: 6 WP"
+    ],
+    [
+      1782,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1793,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1806,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1820,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1826,
+      "SmartRTL deactivated: buffer full"
+    ],
+    [
+      1884,
+      "EKF3 lane switch 1"
+    ],
+    [
+      1884,
+      "EKF primary changed:1"
+    ],
+    [
+      1891,
+      "EKF3 lane switch 0"
+    ],
+    [
+      1891,
+      "EKF primary changed:0"
+    ],
+    [
+      2238,
+      "SIM Hit ground at 0.499756 m/s"
+    ],
+    [
+      2240,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}

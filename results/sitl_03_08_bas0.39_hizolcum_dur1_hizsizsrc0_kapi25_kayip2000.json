@@ -1,0 +1,114 @@
+{
+  "kaynak": "08",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0,
+    "EK3_SRC1_VELXY": 0,
+    "EK3_SRC1_VELZ": 0
+  },
+  "oynatilan_hata": {
+    "ucus": "08",
+    "bas_orani": 0.39,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.6767036450079239,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 63.97628868775966,
+    "hata_medyan_m": 145.6005050684122,
+    "hata_p95_m": 2568.9819379785167,
+    "esleme_orani": 0.34072900158478603,
+    "kayip_yol_m": 2000.0,
+    "kayip_sigma_m": 100.0,
+    "kayip_dizi_yol_m": 2876.300988174444,
+    "hiz_hata_medyan_ms": 6.907698742588608,
+    "hiz_sigma_ms": 10.260901081416426,
+    "odometri_yok_orani": 0.00792393026941363
+  },
+  "ekf_hazir_sn": 55.81152153015137,
+  "sim_saat_orani_min": 0.16137185374263988,
+  "gps_kesildi_sn": 122.98904633522034,
+  "sim_sure_sn": 411.602,
+  "ulasilan": [
+    1
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 2241.228444304408,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 609.9387088664591,
+  "kesinti_sonrasi_ekf_hata_p95_m": 786.7206514702259,
+  "kesinti_sonrasi_ekf_hata_max_m": 797.9399507180223,
+  "kesinti_sonrasi_yol_km": 1.8695981595068112,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ],
+    [
+      375,
+      9
+    ]
+  ],
+  "inis_kapisi_m": 25.0,
+  "inis_log": [],
+  "kayip_ilan": {
+    "duvar_sn": 470.4,
+    "yol_m": 2777
+  },
+  "ekf_varyans_max": {
+    "hiz": 0.0,
+    "konum_yatay": 0.029106874018907547,
+    "konum_dikey": 0.015895172953605652,
+    "pusula": 0.025460800155997276
+  },
+  "ekf_varyans_pencere": "failsafe oncesi 10 sn",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      123,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      375,
+      "EKF variance"
+    ],
+    [
+      375,
+      "EKF Failsafe: changed to Land Mode"
+    ],
+    [
+      391,
+      "EKF3 IMU0 stopped aiding"
+    ],
+    [
+      391,
+      "EKF3 IMU1 stopped aiding"
+    ],
+    [
+      392,
+      "Glitch cleared"
+    ],
+    [
+      410,
+      "SmartRTL deactivated: bad position"
+    ],
+    [
+      627,
+      "SIM Hit ground at 0.500375 m/s"
+    ],
+    [
+      633,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": false
+}

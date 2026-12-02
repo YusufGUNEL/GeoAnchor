@@ -805,7 +805,35 @@ hesapladığı için ~%20 düşük hız gönderiyordu. Hız artık simülatörü
 saatine (`SYSTEM_TIME`) göre ölçülüyor; düzeltmeyle tekrarlanan iki eski koşu
 eve 9,0 ve 19,6 m'ye iniyor (önce 9,2 ve 16,0).
 
-Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-34).
+**GeoAnchor kaybolunca bunu söylesin, otopilotun failsafe'i devreye girsin.**
+Yukarıdaki üç rotanın üçü de iyi eşleniyor. Dördüncüsü bilerek kötü seçildi:
+uçuş 08, on uçuşun en düşük eşleme oranı (%36). Yardımcı bilgisayar artık sağlık
+modelinin σ'sı 2 km uçuş boyunca 100 m'nin üstünde kalınca kendini kayıp ilan
+ediyor (`--kayip-yol 2000`) ve o andan sonra hep `fix_type 0` gönderiyor. Eşik
+kayıtlı dizilerde çevrimdışı seçildi: 03, 05 ve 09 rotalarında hiç tetiklenmiyor
+(29 pencere, her kaydın sonuna kadar; yani o sonuçlar değişmiyor), zayıf
+uçuşlarda tetikleniyor. Uçuş 08'de 10 başlangıç penceresi, yukarıdakiyle aynı
+ayarlar, kurallı ve kuralsız (`results/sitl_03_08*_kapi25[_kayip2000].json`):
+
+| | kural tetiklendi | EKF failsafe | disarm | katı başarı | yoldaki EKF hatası p95 |
+|---|---|---|---|---|---|
+| kuralsız | — | 0/10 | 4/10 | 2/10 | 0,9-3,7 km (9 koşu) |
+| kurallı | 9/10 | 9/9 | 10/10 | 1/10 | 0,3-0,8 km (yalnız uçuş daha erken bittiği için düşük) |
+
+Kural her tetiklendiğinde ArduPilot 55-85 m (~5 sn) içinde LAND'e geçiyor
+("EKF Failsafe"). Hiç tetiklenmeyen tek pencere 08'in iyi eşlenen kesiminden
+başlıyor ve iki durumda da başarılı (eve 18 ve 20 m). Kuralsız hiçbir koşu
+failsafe'e geçmiyor: araç kilometrelerce hatayla uçmaya devam ediyor, on
+koşunun altısı hiç disarm olmuyor. Kuralın bir bedeli ve bir zayıflığı var.
+Bedel: iki pencerede araç kendi kendine toparlanacaktı (biri eve 11 m'ye
+iniyor, biri 10 m'de ama 1800 sn sınırında hâlâ havada); kural onları yolda
+indiriyor. Zayıflık: geç kalıyor. Tetiklendiğinde konum hatası zaten 63-808 m,
+çünkü σ'nın 2 km boyunca yüksek kalması gerekiyor ve sağlık modeli bu uçuşta
+yer yer kendine fazla güveniyor (bir pencerede hata ~1,5 km iken σ hâlâ 100 m'nin
+altında). İlk oynatılan hatası büyük olan pencereler (100 m - 5 km) dışarıda:
+otopilot arm etmiyor, 03 ve 05'te dışarıda kalan pencereler gibi.
+
+Ayrıntılar ve bütün çıkmaz yollar `ILERLEME.md`'de (Faz 27-35).
 
 ---
 

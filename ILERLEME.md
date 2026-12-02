@@ -2040,3 +2040,79 @@ olarak bırakıldı (2803 / %3,795 / 639 / %0,865); fark %1,5'in altında, hiçb
 sonucu değiştirmiyor, bir sonraki arXiv sürümünde düzeltilecek.
 `paper/README.md`'ye düzeltme notu kondu; `32_tutarlilik.py` odometri iddiasını
 bu dosyada aramıyor (gerekçesi kodda). Denetim: 26 iddia, hepsi tutuyor.
+
+## Faz 35 — Sağlık bayrağı → failsafe: zayıf rotada kayıp ilanı (2026-12-02)
+
+2.5'in kontrolünde kalan son kamerasız parça: "zayıf rotada sağlık bayrağı
+kalkıyor ve otopilot failsafe'e geçiyor". Faz 29'da kare başına bayrak
+(güvenilmez karede fix_type 0) iyi rotalarda görevi erken bitirmişti; art arda
+3 kare de kurtarmamıştı (Faz 30). Bu kez bayrak kısa düşüşlere değil, uzun
+kayba bakıyor.
+
+**Kural** (`--kayip-yol L --kayip-sigma 100`, `sitl/03_gps_kesintisi.py`): σ
+art arda L metre yol boyunca 100 m'nin üstündeyse GeoAnchor kendini kayıp ilan
+eder; o kareden sonra hep fix_type 0 (kilitli). Eşik çevrimdışı, 9 uçuşun
+`_cov` dizileri ve her uçuşta 10 başlangıç penceresi (%10-%55, görevin tükettiği
+~12 km) üzerinde seçildi:
+
+| L (m) | 01 | 02 | 03 | 04 | 05 | 06 | 08 | 09 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1500 | 0 | 10 | 4 | 0 | 0 | 4 | 9 | 0 | 6 |
+| 2000 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 0 | 5 |
+| 2500 | 0 | 9 | 0 | 0 | 0 | 0 | 6 | 0 | 4 |
+| 3000 | 0 | 2 | 0 | 0 | 0 | 0 | 6 | 0 | 3 |
+
+(10 pencereden kaçında tetikleniyor. İyi uçuşlarda σ > 100 m'nin en uzun
+kesintisiz kesimi 03'te 1,8 km.) L = 2000 seçildi. `_ne` dizileriyle ayrıca
+bakıldı: 03, 05, 09'un Faz 34'teki 29 kapı-25 penceresinin hiçbirinde, kaydın
+sonuna kadar tetiklenmiyor; yani o koşulara giden girdi bire bir aynı, sonuçları
+değişmez.
+
+**Zayıf rota: uçuş 08** (eşleme %36, on uçuşun en kötüsü). `20_multiflight.py
+--matcher xfeat-lg --tag xfeatlg_ne --flights "08 10"` ile işaretli hata dizisi
+üretildi (08 medyan 62,02 m, önceki koşuyla aynı; 10 da üretildi ama 9,2 km,
+görev ~11 km tükettiği için kullanılmadı). İlk dalgada %10, %15, %20, %40, %45,
+%50 arm olmadı: ilk oynatılan hata 100 m - 5 km (03 %25 = 298 m, 05 %50 = 96 m
+ile aynı düzenek sınırı). Bunların yerine ilk üç karesinin hatası < 40 m olan
+pencereler seçildi: %25, 28, 30, 32, 35, 37, 39, 48, 53, 55. Ayarlar Faz 34'le aynı
+(`--hiz olcum --durgun 1 --hizsiz --inis-kapisi 25`), kurallı (`_kayip2000`) ve
+kuralsız.
+
+| pencere | kuralsız: eve (m) | disarm | kurallı: eve (m) | ilan (yol, m) | LAND (yol, m) | ilan anında EKF hatası (m) |
+|---|---|---|---|---|---|---|
+| %25 | 20 ✓ | ✓ | 18 ✓ | — | — | — |
+| %28 | 994 | – | 701 | 14 225 | 14 279 | 802 |
+| %30 | 1391 | ✓ | 625 | 12 226 | 12 294 | 783 |
+| %32 | 2963 | – | 1711 | 9 963 | 10 047 | 784 |
+| %35 | 348 | – | 2569 | 6 871 | 6 943 | 802 |
+| %37 | 10 | – (1800 sn) | 3147 | 4 775 | 4 841 | 802 |
+| %39 | 11 ✓ | ✓ | 2241 | 2 777 | 2 833 | 783 |
+| %48 | 2113 | ✓ | 158 | 12 145 | 12 220 | 91 |
+| %53 | 2482 | – | 1912 | 6 770 | 6 845 | 63 |
+| %55 | 2503 | – | 1832 | 4 678 | 4 754 | 64 |
+
+(✓ katı başarı. Kurallı koşuların hepsi disarm. "İlan anında EKF hatası" LAND
+anındaki; aynı ~800 m'nin tekrar etmesi pencerelerin kaydın aynı kötü kesimine
+girmesinden: ilan aynı karede oluyor.)
+
+Okuma:
+
+- Kural 9/10 pencerede tetikleniyor; dokuzunda da ArduPilot ilan noktasından
+  55-85 m (~5 sn) sonra "EKF Failsafe: changed to Land Mode". 2.5'in "bayrak →
+  failsafe" kısmı kamerasız düzenekte tutuyor.
+- Kuralsız hiçbir koşu failsafe'e geçmiyor. 9 koşuda kesinti sonrası EKF hatası
+  p95 0,9-3,7 km; altısı 1800 sn sınırında hâlâ havada ya da yerde disarm'sız.
+  Katı başarı 2/10 (%25 ve %39), kurallı 1/10.
+- Bedel: %39'da (eve 11 m) ve %37'de (eve 10 m, sınırda havada) araç
+  toparlanacaktı; kural ikisini de yolda indiriyor.
+- Zayıflık: geç. İlan anında hata 63-808 m. Sebep hem 2 km'lik bekleme hem
+  sağlık modelinin 08'de yer yer fazla güvenmesi: %10 penceresinde ilk 4 km'de
+  hata ~1,5 km iken σ < 100 m. Daha erken ilan, 1500 m'de 03'ün 4/10 penceresini
+  de yanlışlıkla durdurur. σ'yı zayıf uçuşta dürüst tutmak (ya da σ dışında bir
+  işaret) ayrı iş.
+- Failsafe burada "olduğu yere in" demek; evden uzakta. Kayıp konumda yapılacak
+  daha iyi bir şey (eve dönmek) konum gerektiriyor, yok.
+
+2.5 kamerasız düzenekte kontrolün iki parçası da tutuyor: 3 iyi rotada görev
+(03 10/10, 09 10/10, 05 8/9), zayıf rotada bayrak → failsafe (08 9/9). Eksik:
+kamera (2.3/2.4).

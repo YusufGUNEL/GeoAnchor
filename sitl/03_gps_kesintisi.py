@@ -127,6 +127,10 @@ def main():
     ap.add_argument("--kapi-sure", type=float, default=300.0,
                     help="--inis-kapisi: eve ilk varıştan en çok kaç sim saniyesi sonra yine de in (σ eşik "
                          "çevresinde gidip gelince köşe-ev döngüsü tur sayacını artırmıyordu)")
+    ap.add_argument("--kayip-yol", type=float, default=0.0,
+                    help="m; > 0 ise σ, --kayip-sigma'nın üstünde art arda bu kadar yol boyunca kalınca GeoAnchor "
+                         "kendini kayıp ilan eder: o andan sonra hep fix_type 0 (kilitli), otopilot failsafe'e kalır")
+    ap.add_argument("--kayip-sigma", type=float, default=100.0, help="--kayip-yol için σ eşiği (m)")
     a = ap.parse_args()
     ad = a.kaynak if a.bas == 0.3 or a.kaynak == "yok" else f"{a.kaynak}_bas{a.bas:g}"
     if a.hiz_oran != 0.05 and a.kaynak != "yok":
@@ -143,6 +147,8 @@ def main():
         ad += "_hizsizsrc0"
     if a.inis_kapisi > 0:
         ad += f"_kapi{a.inis_kapisi:g}"
+    if a.kayip_yol > 0:
+        ad += f"_kayip{a.kayip_yol:g}"
     yok = a.kaynak == "yok"
     prm = {"GPS1_TYPE": 1, "GPS2_TYPE": 0 if yok else 14, "GPS2_DELAY_MS": 200,
            "GPS_AUTO_SWITCH": 1, "EK3_CHECK_SCALE": 500, "WPNAV_SPEED": HIZ * 100}
@@ -158,9 +164,25 @@ def main():
         for i, g in enumerate(guv):
             art[i] = 0 if g else (art[i - 1] + 1 if i else 1)
         bayrak = art >= a.bayrak_n
+        # kayıp: σ > kayip_sigma art arda kayip_yol metre; ilk böyle kareden sonra kilitli fix 0
+        kayip_i, s0 = len(sig), None
+        if a.kayip_yol > 0:
+            for i in range(len(sig)):
+                if np.isfinite(sig[i]) and sig[i] > a.kayip_sigma:
+                    s0 = dist[i] if s0 is None else s0
+                    if dist[i] - s0 >= a.kayip_yol:
+                        kayip_i = i
+                        break
+                else:
+                    s0 = None
+        kayip_an = []      # (duvar sn, yol m): kilidin ilk gönderildiği an
 
         def hata_fn(t, yol_m):
             i = min(int(np.searchsorted(dist, yol_m)), len(dist) - 1)
+            if i >= kayip_i:
+                if not kayip_an:
+                    kayip_an.append((t, yol_m))
+                return (0.0, 0.0, float(sig[i]) if np.isfinite(sig[i]) else 999.0, False, 0)
             dn, de = ene[i]
             if not np.isfinite(dn):
                 return (0.0, 0.0, 50.0, True)
@@ -184,7 +206,9 @@ def main():
                    "hiz_oran": a.hiz_oran if a.hiz == "ar1" else None, "yol_km": float(dist[-1] / 1000),
                    "hata_medyan_m": float(np.nanmedian(np.hypot(*ene.T))),
                    "hata_p95_m": float(np.nanpercentile(np.hypot(*ene.T), 95)),
-                   "esleme_orani": float(np.mean(meas))}
+                   "esleme_orani": float(np.mean(meas)),
+                   "kayip_yol_m": a.kayip_yol or None, "kayip_sigma_m": a.kayip_sigma if a.kayip_yol else None,
+                   "kayip_dizi_yol_m": float(dist[kayip_i]) if kayip_i < len(sig) else None}
         if hiz_fn is not None:
             oynatma.update({"hiz_hata_medyan_ms": float(np.nanmedian(np.hypot(*ev.T))),
                             "hiz_sigma_ms": sv, "odometri_yok_orani": float(np.mean(np.isnan(ev[:, 0])))})
@@ -315,6 +339,8 @@ def main():
             "kesinti_sonrasi_yol_km": float(sum(dist_m(*A[i - 1, 1:3], *A[i, 1:3])
                                                 for i in range(1, len(A)) if A[i, 5]) / 1000),
             "mod_gecmisi": mode_log, "inis_kapisi_m": a.inis_kapisi or None, "inis_log": inis_log,
+            "kayip_ilan": ({"duvar_sn": round(kayip_an[0][0], 1), "yol_m": round(kayip_an[0][1])}
+                           if not yok and kayip_an else None),
             "ekf_varyans_max": ekf_ozet, "ekf_varyans_pencere": "failsafe oncesi 10 sn" if t_fs else "kesinti sonrasi", "statustext": msgs[-40:],
             "basarili": bool(landed and len(reached) >= len(wps) and land_d < BASARI_M)})
         np.savez(ROOT / "results" / f"sitl_03_{ad}.npz", iz=A, ekf_hata=e, ekf_durum=D)

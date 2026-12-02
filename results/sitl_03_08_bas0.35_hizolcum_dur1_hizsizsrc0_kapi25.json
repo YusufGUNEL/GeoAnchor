@@ -1,0 +1,143 @@
+{
+  "kaynak": "08",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0,
+    "EK3_SRC1_VELXY": 0,
+    "EK3_SRC1_VELZ": 0
+  },
+  "oynatilan_hata": {
+    "ucus": "08",
+    "bas_orani": 0.35,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.6488095238095238,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 68.0684565137192,
+    "hata_medyan_m": 95.55041369929572,
+    "hata_p95_m": 2495.842116032015,
+    "esleme_orani": 0.3630952380952381,
+    "kayip_yol_m": null,
+    "kayip_sigma_m": null,
+    "kayip_dizi_yol_m": null,
+    "hiz_hata_medyan_ms": 6.7358527366771055,
+    "hiz_sigma_ms": 10.260901081416426,
+    "odometri_yok_orani": 0.00744047619047619
+  },
+  "ekf_hazir_sn": 40.80786180496216,
+  "sim_saat_orani_min": 0.17017110815798503,
+  "gps_kesildi_sn": 127.72645378112793,
+  "sim_sure_sn": 1800.002,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": false,
+  "inis_eve_uzaklik_m": 347.73932288323465,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 297.7526762376478,
+  "kesinti_sonrasi_ekf_hata_p95_m": 2694.4795941554075,
+  "kesinti_sonrasi_ekf_hata_max_m": 3020.534531050858,
+  "kesinti_sonrasi_yol_km": 14.788756844849509,
+  "mod_gecmisi": [
+    [
+      2,
+      3
+    ],
+    [
+      1675,
+      4
+    ]
+  ],
+  "inis_kapisi_m": 25.0,
+  "inis_log": [
+    [
+      2294,
+      "kose0",
+      201.8708598955365,
+      0
+    ]
+  ],
+  "kayip_ilan": null,
+  "ekf_varyans_max": {
+    "hiz": 0.0,
+    "konum_yatay": 3.3997697830200195,
+    "konum_dikey": 0.11183162778615952,
+    "pusula": 0.1615763008594513
+  },
+  "ekf_varyans_pencere": "kesinti sonrasi",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      128,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      377,
+      "Reached command #2"
+    ],
+    [
+      377,
+      "Mission: 3 WP"
+    ],
+    [
+      432,
+      "Reached command #3"
+    ],
+    [
+      432,
+      "Mission: 4 WP"
+    ],
+    [
+      1070,
+      "Reached command #4"
+    ],
+    [
+      1070,
+      "Mission: 5 WP"
+    ],
+    [
+      1235,
+      "Reached command #5"
+    ],
+    [
+      1235,
+      "Mission: 6 WP"
+    ],
+    [
+      1455,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1466,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1476,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1486,
+      "SmartRTL Low on space!"
+    ],
+    [
+      1493,
+      "SmartRTL deactivated: buffer full"
+    ]
+  ],
+  "basarili": false
+}

@@ -824,7 +824,37 @@ the wall clock, so it sent velocities ~20% too low. Speed is now measured
 against the simulator's own clock (`SYSTEM_TIME`); two earlier runs repeated
 with the fix land 9.0 and 19.6 m from home (before: 9.2 and 16.0).
 
-The details, including every dead end, are in `ILERLEME.md` (phases 27–34).
+**When GeoAnchor is lost, say so and let the autopilot's failsafe act.** The
+three routes above all match well. The fourth is chosen to be bad: flight 08,
+with the lowest match rate of the ten (36%). The companion now declares itself
+lost when the health model's σ stays above 100 m over 2 km of flight
+(`--kayip-yol 2000`), and from then on sends `fix_type 0` for good. The
+threshold was set offline on the recorded sequences: it never fires on routes
+03, 05 or 09 (29 windows, to the end of each recording, so those results are
+unchanged), and it does fire on the weak flights. Ten start windows on flight
+08, same settings as above, with and without the rule
+(`results/sitl_03_08*_kapi25[_kayip2000].json`):
+
+| | rule fires | EKF failsafe | disarms | strict success | mid-route EKF error p95 |
+|---|---|---|---|---|---|
+| without the rule | — | 0/10 | 4/10 | 2/10 | 0.9–3.7 km (9 runs) |
+| with the rule | 9/10 | 9/9 | 10/10 | 1/10 | 0.3–0.8 km (lower only because the flight ends sooner) |
+
+Every time the rule fires, ArduPilot switches to LAND ("EKF Failsafe") within
+55–85 m (about 5 s). The one window that never triggers it starts in 08's
+well-matched stretch and succeeds both ways (18 and 20 m from home). Without the
+rule no run fails safe: the vehicle keeps flying on an error of kilometres and
+six of ten never disarm. The rule has a cost and a weakness. The cost: in two
+windows the vehicle would have recovered on its own (one lands 11 m from home,
+one 10 m but still airborne at the 1800 s limit); the rule lands them
+mid-route. The weakness: it is late. When it fires, the position error is
+already 63–808 m, because σ had to stay high for 2 km and the health model is
+sometimes over-confident on this flight (in one window the error is ~1.5 km
+while σ is still below 100 m). Windows whose very first replayed error is
+large (100 m to 5 km) are excluded: the autopilot refuses to arm, as for the
+excluded windows on routes 03 and 05.
+
+The details, including every dead end, are in `ILERLEME.md` (phases 27–35).
 
 ---
 
