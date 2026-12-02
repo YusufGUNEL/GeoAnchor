@@ -807,6 +807,11 @@ straight away, at σ 17–23 m. A caveat on the replay: the error sequence is
 indexed by distance flown, so circling "sees" frames from further along the
 recorded flight, not the area around home. A real camera circling home sees
 home's surroundings, and whether those match is a property of that map.
+A third route (flight 05) gives 8 of 9 with the gate and 6 of 9 without; the
+one gated miss is a window where the recorded sequence runs out before the
+mission ends. The gate also needs a time limit (`--kapi-sure`, 300 s from the
+first arrival home): when σ hovers around the threshold the vehicle otherwise
+shuttles between a corner and home until the battery would run out.
 The threshold has to sit above the σ GeoAnchor reports when healthy (17–23 m):
 at 40 m route 09 is still 10/10, at 15 m the gate never opens (0/10). The
 mid-route drift is unchanged (p95 up to ~325 m), and it is GeoAnchor's own

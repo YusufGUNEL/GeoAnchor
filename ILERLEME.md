@@ -1993,3 +1993,35 @@ arasındaki fark medyan 1-2 m. EKF > 200 m olan anlarda oynatılan hata ~280-350
 GeoAnchor'ı izlemesi doğru. Yoldaki doğruluğu ancak GeoAnchor'ın o kesimlerdeki
 hatası (yeniden çapa sıçramaları) düzeltir; otopilot tarafında yapılacak bir şey
 görünmüyor.
+
+Ek 2 (aynı gece): üçüncü rota, uçuş 05, ve kapıya süre sınırı.
+
+Uçuş 05 (29,5 km kayıt, eşleme oranı 0,72) aynı ayarlarla, 9 pencere
+(`results/sitl_03_05[_bas<oran>]_hizolcum_dur1_hizsizsrc0[_kapi25].json`). %50
+penceresi iki ayrı koşuda arm olmadı (03 %25 gibi, başlangıç hatası arm kontrolüne
+takılıyor), dışarıda.
+
+İlk kapılı dalga bir kod hatası gösterdi: σ eşik çevresinde gidip gelince araç
+köşe → ev → köşe döngüsüne giriyor, bu döngü tur sayacını artırmıyor, `--tur-max`
+hiç devreye girmiyor ve araç 1800 sn sınırına havada takılıyordu (%25, %45).
+Düzeltme: `--kapi-sure` (varsayılan 300 sim sn, eve ilk varıştan sayılır), dolunca
+yine de in. (İlk denemede süre GUIDED'e geçişten sayılıyordu; eve bacak tek başına
+~330 sn olduğu için her koşu ilk kontrolde zorla indi, o dalga atıldı.) 03 ve 09'un
+kapı 25 koşuları bu sınırdan önce yapıldı; içlerinde eve ilk varıştan inişe en uzun
+süre 280 sn (09 %20), yani sınır onları değiştirmezdi.
+
+| pencere | %10 | %15 | %20 | %25 | %30 | %35 | %40 | %45 | %55 |
+|---|---|---|---|---|---|---|---|---|---|
+| kapısız | 5,5 | 4,5 | 49,5 | 30,2 | 65,3† | 5,3 | 9,4 | 11,1 | 5,0 |
+| kapı 25 | 17,2* | 17,4 | 20,2 | 21,3* | 9,1 | 2,6 | 4,1 | 3,2 | 53,8*‡ |
+
+(eve uzaklık, m. † disarm yok. * süre sınırıyla zorla iniş, σ 29/40/55 m.
+‡ veri bitti: uçulan 14,1 km, oynatılabilen 13,2 km; son karenin hatası donuyor.)
+
+Kapısız 6/9, kapılı 8/9. Kapı 05'te üç başarısızlığı (%20, %25, %30) kurtarıyor,
+üç başarılı koşuyu 4-13 m kötüleştiriyor (%10, %15 tur sonrası iniş, ölçüt içinde)
+ve %55'i bozuyor; o pencerede veri bittiği için sonuç geçersiz. Kapısız
+koşuların bir kısmı (ilk dalga) 0,5 sim oranında koştu; ikinci dalga 0,99 ve
+sonuçlar ±1 m aynı, yalnız %25 29,5 → 30,2 m ile ölçütün öbür yanına geçti.
+
+2.5 kontrolü üç rotada (kamerasız, hızsız, kapı 25): 03 10/10, 09 10/10, 05 8/9.

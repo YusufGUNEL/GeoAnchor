@@ -124,6 +124,9 @@ def main():
                          "değerin altında değilse evin çevresinde kare tur at (yeni kareler), σ düşünce in")
     ap.add_argument("--tur-kenar", type=float, default=400.0, help="--inis-kapisi turunun kare kenarı (m)")
     ap.add_argument("--tur-max", type=int, default=4, help="--inis-kapisi: en çok kaç tur, sonra yine de in")
+    ap.add_argument("--kapi-sure", type=float, default=300.0,
+                    help="--inis-kapisi: eve ilk varıştan en çok kaç sim saniyesi sonra yine de in (σ eşik "
+                         "çevresinde gidip gelince köşe-ev döngüsü tur sayacını artırmıyordu)")
     a = ap.parse_args()
     ad = a.kaynak if a.bas == 0.3 or a.kaynak == "yok" else f"{a.kaynak}_bas{a.bas:g}"
     if a.hiz_oran != 0.05 and a.kaynak != "yok":
@@ -244,7 +247,9 @@ def main():
                         kapi["t_cmd"] = time.time()
                     if dist_m(*ekf, *kapi["hedef"]) < 15:
                         acik, sg = kapi_acik()
-                        zorla = kapi["tur"] >= a.tur_max
+                        if kapi["sim0"] is None:     # süre eve ilk varışta başlar (eve bacak ~300 sn)
+                            kapi["sim0"] = sim_t
+                        zorla = kapi["tur"] >= a.tur_max or sim_t - kapi["sim0"] > a.kapi_sure
                         if kapi["durum"] == "eve" and (acik or zorla):
                             inis_log.append((round(time.time() - t0), "LAND", sg, kapi["tur"]))
                             print(f"  iniş: σ {sg:.0f} m, tur {kapi['tur']}", flush=True)
@@ -272,7 +277,8 @@ def main():
                 reached.add(msg.seq)
                 if a.inis_kapisi > 0 and src is not None and msg.seq == len(wps) and kapi is None:
                     s.mode("GUIDED")
-                    kapi = {"durum": "eve", "hedef": HOME[:2], "kose": 0, "tur": 0, "t_cmd": 0.0}
+                    kapi = {"durum": "eve", "hedef": HOME[:2], "kose": 0, "tur": 0, "t_cmd": 0.0,
+                            "sim0": None}
                 if msg.seq == 1 and not kesildi:
                     s.set_param("SIM_GPS1_ENABLE", 0)
                     kesildi, t_kes, sim_kes = True, time.time() - t0, sim_t

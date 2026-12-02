@@ -1,0 +1,145 @@
+{
+  "kaynak": "05",
+  "parametre": {
+    "GPS1_TYPE": 1,
+    "GPS2_TYPE": 14,
+    "GPS2_DELAY_MS": 200,
+    "GPS_AUTO_SWITCH": 1,
+    "EK3_CHECK_SCALE": 500,
+    "WPNAV_SPEED": 1500.0,
+    "EK3_SRC1_VELXY": 0,
+    "EK3_SRC1_VELZ": 0
+  },
+  "oynatilan_hata": {
+    "ucus": "05",
+    "bas_orani": 0.55,
+    "hiz": "olcum",
+    "saglik": "sigma",
+    "guvenilmez_orani": 0.2112676056338028,
+    "bayrak_n": 1,
+    "fix0_orani": 0.0,
+    "hiz_pencere_s": 0.0,
+    "hiz_oran": null,
+    "yol_km": 13.162732728750019,
+    "hata_medyan_m": 17.242242122245028,
+    "hata_p95_m": 159.53162664356267,
+    "esleme_orani": 0.6197183098591549,
+    "hiz_hata_medyan_ms": 8.472631415448186,
+    "hiz_sigma_ms": 11.775469919788817,
+    "odometri_yok_orani": 0.009389671361502348
+  },
+  "ekf_hazir_sn": 40.82681322097778,
+  "sim_saat_orani_min": 0.9850123490256618,
+  "gps_kesildi_sn": 105.31985664367676,
+  "sim_sure_sn": 1430.6,
+  "ulasilan": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "gorev_noktasi": 6,
+  "indi_ve_disarm": true,
+  "inis_eve_uzaklik_m": 4.968021050963369,
+  "kesinti_sonrasi_ekf_hata_medyan_m": 19.304082395802098,
+  "kesinti_sonrasi_ekf_hata_p95_m": 193.36727756590705,
+  "kesinti_sonrasi_ekf_hata_max_m": 348.6216361925868,
+  "kesinti_sonrasi_yol_km": 11.06280409991018,
+  "mod_gecmisi": [
+    [
+      1,
+      3
+    ]
+  ],
+  "inis_kapisi_m": null,
+  "inis_log": [],
+  "ekf_varyans_max": {
+    "hiz": 0.0,
+    "konum_yatay": 0.3000437319278717,
+    "konum_dikey": 0.07329950481653214,
+    "pusula": 0.09753275662660599
+  },
+  "ekf_varyans_pencere": "kesinti sonrasi",
+  "statustext": [
+    [
+      0,
+      "Mission: 1 WP"
+    ],
+    [
+      106,
+      "GPS Glitch or Compass error"
+    ],
+    [
+      368,
+      "Reached command #2"
+    ],
+    [
+      368,
+      "Mission: 3 WP"
+    ],
+    [
+      447,
+      "Reached command #3"
+    ],
+    [
+      447,
+      "Mission: 4 WP"
+    ],
+    [
+      699,
+      "Reached command #4"
+    ],
+    [
+      699,
+      "Mission: 5 WP"
+    ],
+    [
+      753,
+      "Reached command #5"
+    ],
+    [
+      753,
+      "Mission: 6 WP"
+    ],
+    [
+      942,
+      "SmartRTL Low on space!"
+    ],
+    [
+      952,
+      "SmartRTL Low on space!"
+    ],
+    [
+      962,
+      "SmartRTL Low on space!"
+    ],
+    [
+      972,
+      "SmartRTL Low on space!"
+    ],
+    [
+      980,
+      "SmartRTL deactivated: buffer full"
+    ],
+    [
+      1006,
+      "Reached command #6"
+    ],
+    [
+      1006,
+      "Mission: 7 RTL"
+    ],
+    [
+      1429,
+      "SIM Hit ground at 0.495357 m/s"
+    ],
+    [
+      1431,
+      "Disarming motors"
+    ]
+  ],
+  "basarili": true
+}

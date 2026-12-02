@@ -790,7 +790,11 @@ bak; σ ≤ 25 m olunca in (en çok 4 tur, sonra yine de in). Aynı 20 pencerede
 doğrudan indi. Oynatmayla ilgili bir çekince: hata dizisi uçulan yola göre
 sıralı, yani tur atınca kaydedilmiş uçuşun daha ilerisindeki kareler "görülüyor",
 evin çevresi değil. Gerçek bir kamera evin çevresini görür; orada eşleme tutar mı,
-o haritanın özelliği. Eşik, GeoAnchor'ın sağlıklıyken bildirdiği σ'nın (17-23 m) üstünde olmalı: 40 m'de
+o haritanın özelliği. Üçüncü rota (uçuş 05) kapıyla 9'da 8, kapısız 9'da 6; kapılı tek kayıp, kayıtlı
+dizinin görev bitmeden tükendiği pencere. Kapının bir süre sınırı da gerekiyor
+(`--kapi-sure`, eve ilk varıştan 300 sn): σ eşik çevresinde gidip gelince araç
+aksi halde batarya bitene kadar köşe ile ev arasında mekik dokuyor.
+Eşik, GeoAnchor'ın sağlıklıyken bildirdiği σ'nın (17-23 m) üstünde olmalı: 40 m'de
 rota 09 yine 10/10, 15 m'de kapı hiç açılmıyor (0/10). Yoldaki kayma değişmedi
 (p95 ~325 m'ye kadar) ve bu o kesimlerde GeoAnchor'ın kendi hatası: EKF oynatılan
 hatayı medyan 1-2 m farkla izliyor.
