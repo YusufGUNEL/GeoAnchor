@@ -2026,3 +2026,17 @@ koşuların bir kısmı (ilk dalga) 0,5 sim oranında koştu; ikinci dalga 0,99 
 sonuçlar ±1 m aynı, yalnız %25 29,5 → 30,2 m ile ölçütün öbür yanına geçti.
 
 2.5 kontrolü üç rotada (kamerasız, hızsız, kapı 25): 03 10/10, 09 10/10, 05 8/9.
+
+## Yayın: arXiv:2612.00042 ve odometri düzeltmesi (2026-12-02)
+
+Makale [arXiv:2612.00042](https://arxiv.org/abs/2612.00042) olarak yayımlandı
+(v1, gönderim 27 Kasım; cs.CV, çapraz cs.RO). README'lere bağlantı eklendi,
+`paper/geoanchor.pdf` arXiv'in derlediği PDF ile değiştirildi.
+
+Faz 34'te bulunan odometri farkı için karar: README, README.tr ve SİU sürümü
+(henüz gönderilmedi) doğru değerlere çekildi: son hata 2798 m, sürüklenme
+%3,789, kalibrasyonlu 648 m / %0,877. `paper/geoanchor.tex` arXiv v1'in metni
+olarak bırakıldı (2803 / %3,795 / 639 / %0,865); fark %1,5'in altında, hiçbir
+sonucu değiştirmiyor, bir sonraki arXiv sürümünde düzeltilecek.
+`paper/README.md`'ye düzeltme notu kondu; `32_tutarlilik.py` odometri iddiasını
+bu dosyada aramıyor (gerekçesi kodda). Denetim: 26 iddia, hepsi tutuyor.

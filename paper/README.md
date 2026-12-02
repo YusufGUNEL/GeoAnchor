@@ -3,6 +3,17 @@
 `geoanchor.tex` — IEEE conference format, 5 pages, 3 figures, 2 tables,
 compiled to `geoanchor.pdf`.
 
+**Published:** [arXiv:2612.00042](https://arxiv.org/abs/2612.00042) (v1, 27 Nov 2026).
+`geoanchor.pdf` is the PDF arXiv built from this source.
+
+**Erratum (v1):** the visual-odometry figures came from a stale summary JSON.
+The values the result files give are 2798 m (not 2803 m) final drift on flight
+03, 3.789% (not 3.795%) of distance travelled, and 648 m / 0.877% (not
+639 m / 0.865%) after compass and scale calibration. The difference is under
+1.5% and changes no conclusion. The READMEs and the SİU version carry the
+corrected values; `geoanchor.tex` is kept as submitted and will be corrected
+in the next arXiv version.
+
 **Title:** *Knowing When You Do Not Know: Sequential Map-Anchored Visual
 Localization for GNSS-Denied UAV Flight*
 

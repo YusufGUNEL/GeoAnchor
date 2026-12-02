@@ -25,7 +25,7 @@ GNSS of any kind**.
 **Try it in the browser:** [interactive results](https://huggingface.co/spaces/MANOROMAN/GeoAnchor) — ten flights, the
 deployability law and the night measurements, all precomputed, no install.
 
-A manuscript covering this work is in [`paper/`](paper/) —
+**Paper:** [arXiv:2612.00042](https://arxiv.org/abs/2612.00042) (cs.CV, cs.RO). Source in [`paper/`](paper/) —
 *Knowing When You Do Not Know: Sequential Map-Anchored Visual Localization for
 GNSS-Denied UAV Flight*, IEEE conference format, built from the same result
 files quoted below. See [`paper/ARXIV.md`](paper/ARXIV.md) for submission
@@ -84,7 +84,7 @@ hand-calibrated rather than derived automatically:
 
 | | Coverage | Median error | p90 | Within 10 m | Match calls / frame |
 |---|---|---|---|---|---|
-| Visual odometry only | 100% | drifts to **2803 m** | — | 0% | 0 |
+| Visual odometry only | 100% | drifts to **2798 m** | — | 0% | 0 |
 | Single-frame map matching | **76.6%** | 5.46 m | 10.71 m | 66.1% | 3.80 |
 | **GeoAnchor (fusion)** | **100%** | **6.20 m** | 14.76 m | **76.8%** | **1.52** |
 
@@ -168,7 +168,7 @@ sign, exactly as the geometry predicts.
 
 So the aircraft can measure and correct its own compass deviation against the
 map, with no GNSS at all. Feeding this back into the odometry cut its drift
-from **3.795%** to **0.865%** of distance travelled — 2803 m → 639 m over
+from **3.789%** to **0.877%** of distance travelled — 2798 m → 648 m over
 74 km. The same trick recovers scale (terrain elevation changes the true
 ground sampling distance) from the homography's scale component.
 

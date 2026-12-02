@@ -26,7 +26,7 @@ metre seviyesi konum veriyorlar.
 konuşlandırılabilirlik yasası ve gece ölçümleri; hepsi önceden hesaplanmış,
 kurulum yok.
 
-Bu çalışmanın makalesi [`paper/`](paper/) altında —
+**Makale:** [arXiv:2612.00042](https://arxiv.org/abs/2612.00042) (cs.CV, cs.RO). Kaynağı [`paper/`](paper/) altında —
 *Knowing When You Do Not Know: Sequential Map-Anchored Visual Localization for
 GNSS-Denied UAV Flight*, IEEE konferans biçimi, aşağıdaki sonuçların çıktığı
 dosyalardan üretiliyor. Gönderim üstverisi: [`paper/ARXIV.md`](paper/ARXIV.md).
@@ -84,7 +84,7 @@ Montaj açısı otomatik değil elle kalibre edilmiş hâliyle:
 
 | | Kapsama | Medyan hata | %90 dilim | 10 m içinde | Kare başına eşleme |
 |---|---|---|---|---|---|
-| Sadece görsel odometri | %100 | **2803 m** sürükleniyor | — | %0 | 0 |
+| Sadece görsel odometri | %100 | **2798 m** sürükleniyor | — | %0 | 0 |
 | Tek kare harita eşlemesi | **%76,6** | 5,46 m | 10,71 m | %66,1 | 3,80 |
 | **GeoAnchor (füzyon)** | **%100** | **6,20 m** | 14,76 m | **%76,8** | **1,52** |
 
@@ -169,7 +169,7 @@ gibi ters işaretle.
 
 Yani uçak, kendi pusula sapmasını haritaya bakarak, hiçbir uydu sinyali
 olmadan ölçüp düzeltebiliyor. Bunu odometriye geri beslemek sürüklenmeyi kat
-edilen yolun **%3,795'inden %0,865'ine** indirdi — 74 km'de 2803 m → 639 m.
+edilen yolun **%3,789'undan %0,877'sine** indirdi — 74 km'de 2798 m → 648 m.
 Aynı numarayla ölçek de kurtarılıyor: arazi yüksekliği değiştikçe gerçek yer
 örnekleme aralığı kayıyor, homografinin ölçek bileşeni bunu ele veriyor.
 

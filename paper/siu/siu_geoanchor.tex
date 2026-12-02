@@ -40,10 +40,10 @@ ve 406--2572\,m irtifa, uçuş başına 9--103\,km ve 2016--2023 arası çekim
 tarihleri kapsayan \emph{on} gerçek İHA tarama uçuşunda değerlendiriyoruz.
 Görüntüsü harita ile kullanılabilir düzeyde örtüşen yedi uçuşta sistem
 8,35--24,79\,m medyan hatayı karelerin $\geq$\%99,7'sinde koruyor; buna karşılık
-tek başına görsel odometri 74\,km'de 2803\,m sürükleniyor. Aynı düzenekten iki
+tek başına görsel odometri 74\,km'de 2798\,m sürükleniyor. Aynı düzenekten iki
 yan ürün çıkıyor. Birincisi, harita eşleşmelerinin artık dönmesi platformun
 yönelim hatasını açığa vuruyor ve sistem manyetometre sapmasını GNSS olmadan
-kalibre ederek sürüklenmeyi kat edilen yolun \%3,795'inden \%0,865'ine
+kalibre ederek sürüklenmeyi kat edilen yolun \%3,789'undan \%0,877'sine
 indiriyor. İkincisi, planlanan bir rota üzerinde uçmadan ölçülebilen
 \emph{eşleşme oranı}, sistemin orada çalışıp çalışmayacağını önceden
 söylüyor (logaritmik hatayla $\rho=-0{,}764$, eşik \%50 civarı). Son olarak
@@ -65,7 +65,7 @@ görsel odometri, insansız hava aracı, görüntü eşleştirme
 GNSS alıcısı karıştırılan ya da aldatılan bir insansız hava aracı mutlak
 konumunu yitirir. Ataletsel ve görsel odometri bağıl hareketi vermeye devam
 eder, ama hataları sınırsız birikir: burada incelenen 74\,km'lik uçuşta kareler
-arası görsel odometri gerçek konumdan 2803\,m uzakta bitiyor. Yerleşik çözüm,
+arası görsel odometri gerçek konumdan 2798\,m uzakta bitiyor. Yerleşik çözüm,
 coğrafi referanslı bir uydu haritası taşımak ve kameranın gördüğünü bu haritayla
 eşleştirerek mutlak konumu geri kazanmaktır.
 
@@ -154,7 +154,7 @@ değiştiği görülüyor: tarama deseninin iki kolunda $-1{,}93^\circ$ ve
 $-7{,}08^\circ$. Yöne bağlı bu imza manyetometrenin sert-demir hatasının klasik
 parmak izidir ve GNSS'ten hesaplanan değerlerle ($+1{,}65^\circ$,
 $+7{,}22^\circ$) büyüklük ve işaret olarak uyuşuyor. Düzeltmeyi odometriye geri
-beslemek sürüklenmeyi kat edilen yolun \%3,795'inden \%0,865'ine indiriyor.
+beslemek sürüklenmeyi kat edilen yolun \%3,789'undan \%0,877'sine indiriyor.
 
 \section{Deneysel Kurulum}
 
@@ -182,7 +182,7 @@ NVIDIA RTX 3050 Ti üzerinde koşuyor; en yüksek bellek kullanımı 1,4\,GB.
 \caption{Uçuş 03 (768 kare, 74\,km, 466\,m irtifa), 8,8$\times$7,3\,km'lik
 ortofotosu üzerinde. İki panel aynı çerçeveyi paylaşıyor. (a) Tek başına görsel
 odometri yönelim ve ölçek hatasını biriktirerek haritanın tamamen dışına
-çıkıyor ve gerçek konumdan 2803\,m uzakta bitiyor ($\times$). (b) Aynı odometri
+çıkıyor ve gerçek konumdan 2798\,m uzakta bitiyor ($\times$). (b) Aynı odometri
 harita eşleşmeleriyle çapalandığında her karede gerçek yörüngenin üzerinde
 kalıyor; işaretli kareler eşleştirmenin tamamen çöktüğü ve süzgecin yeniden
 çapa atana dek yalnızca hareket modeliyle ilerlediği dört kesim.}
@@ -231,7 +231,7 @@ Tablo~\ref{tab:ucuslar} uçuş başına sonuçları veriyor. Yedi uçuş 8,35 il
 
 \textbf{Bileşen karşılaştırması.} Uçuş 03'te üç yaklaşımı doğrudan
 karşılaştırdığımızda (Şekil~\ref{fig:yorunge}): tek başına görsel odometri her
-kareyi kapsıyor ama 2803\,m sürükleniyor; tek kare harita eşleştirmesi
+kareyi kapsıyor ama 2798\,m sürükleniyor; tek kare harita eşleştirmesi
 çözebildiği karelerin \%76,6'sında 5,46\,m medyan tutturuyor ve kare başına
 3,80 eşleştirme çağrısı harcıyor; füzyon karelerin \%100'ünü 6,20\,m medyanla
 ve kare başına 1,52 çağrıyla kapsıyor. Tek kare taban çizgisi 100\,m'nin
