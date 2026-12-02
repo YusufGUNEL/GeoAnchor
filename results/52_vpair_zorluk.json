@@ -1,0 +1,31 @@
+{
+  "ucus": "vp",
+  "olcum": {
+    "medyan_ic_nokta": 150.5,
+    "tutma_orani": 0.7,
+    "medyan_eslesme": 211.0,
+    "tarih": "1970-01-01",
+    "n_ornek": 30
+  },
+  "egilim": {
+    "egim": -0.35575069759216477,
+    "kesisim": 2.1316645246790658,
+    "log_log_korelasyon": -0.6907881391030753,
+    "artik_std_log10": 0.43441993967377524,
+    "n_ucus": 10
+  },
+  "tahmin_medyan_m": 22.75120458732631,
+  "tahmin_aralik_1sigma_m": [
+    8.367282963195308,
+    61.8620539607889
+  ],
+  "olculen_medyan_m_loftr": 8.532108715342154,
+  "olculen_medyan_m_xfeatlg": 7.70451454530261,
+  "ucus_ici": {
+    "n": 300,
+    "ic_nokta_lt40_oran": 0.31666666666666665,
+    "medyan_hata_ic_lt40": 120.21877375365675,
+    "medyan_hata_ic_ge40": 5.513078910787562,
+    "spearman": -0.7185070945232724
+  }
+}

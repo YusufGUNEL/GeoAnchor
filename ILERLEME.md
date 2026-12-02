@@ -2163,3 +2163,28 @@ ama tahmin zaten uzakta olduğu için eşleşmiyor.
 Açık: eşleme oranı (yasa VPAIR'de tutuyor mu; `21_why_flights_differ.measure`
 `DATA` VPAIR'e çevrilerek), kare başına ölçek (AGL p5-p95 ±%20) çeşidi,
 README'ye tablo.
+
+## Faz 37 — VPAIR'de eşleme oranı yasası (2026-12-03)
+
+Soru: UAV-VisLoc'ta bulunan kural ("gerçek konumda eşleme oranı ≥ %50 ise uçuş
+çalışır") başka ülkede, başka kamera ve haritada da tutuyor mu?
+`scripts/52_vpair_zorluk.py` 21'deki ölçümü (30 örnek, LoFTR 640, 400 m kesit,
+≥40 iç nokta) değiştirmeden VPAIR'e uyguluyor; sonuç `results/52_vpair_zorluk.json`.
+
+| | eşleme oranı | medyan iç nokta | medyan hata | kapsama |
+|---|---|---|---|---|
+| VPAIR | **%70** | 150 | 8,53 m (LoFTR) / 7,70 m (xfeat-lg) | %100 |
+| UAV-VisLoc ≥%50 grubu (7 uçuş) | %50-93 | | 8,35-24,79 m | ≥%99,7 |
+
+- **Uçuşlar arası: tutuyor.** VPAIR önceden ölçülen orana göre "çalışır"
+  grubuna düşüyor ve gerçekten çalışıyor. Eşleme oranı–log hata korelasyonu
+  10 uçuşta −0,764, VPAIR eklenince −0,749.
+- İç nokta sayısına dayalı log-log eğilim (yalnız UAV-VisLoc'tan kurulu)
+  22,8 m öngörüyor (1σ 8,4-61,9 m); ölçülen 8,5 / 7,7 m aralığın alt ucunda.
+  Yani VPAIR öngörülenden biraz iyi; eğilim kaba bir kestirici, eşik kuralı
+  daha sağlam.
+- **Uçuş içinde: güçlü.** 300 karede (eşit aralıklı) gerçek konumda iç nokta ile
+  o karedeki hata: iç nokta <40 olan karelerin (%32) medyan hatası **120 m**,
+  ≥40 olanlarınki **5,5 m**; Spearman −0,72. Kayıplar Faz 36'daki orman
+  bölgeleriyle aynı yerde. Ölçüt rota üzerinde *nerede* zorlanılacağını da
+  önceden gösteriyor.
