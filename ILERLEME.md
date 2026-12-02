@@ -2188,3 +2188,47 @@ Soru: UAV-VisLoc'ta bulunan kural ("gerçek konumda eşleme oranı ≥ %50 ise u
   ≥40 olanlarınki **5,5 m**; Spearman −0,72. Kayıplar Faz 36'daki orman
   bölgeleriyle aynı yerde. Ölçüt rota üzerinde *nerede* zorlanılacağını da
   önceden gösteriyor.
+
+## Faz 38 — VPAIR'de kare başına ölçek (2026-12-03)
+
+VPAIR'de yerden yükseklik uçuş boyunca değişiyor (Eifel vadileri): p5–p95
+271–363 m, medyan 309 m, yani −%12 / +%17. Hat uçuş başına tek ölçek
+kullanıyor. Çeşit: `20_multiflight.py --kare-olcek` ölçeği kare başına
+`gsd · h / medyan(h)` yapıyor (h = Faz 36'daki AGL), ayrı önbellek
+(`northup_vp_ko_640.npy`, `qemb_vp_ko.npy`); varsayılan kapalı, önceki
+sonuçlar değişmiyor.
+
+**Düzeltme fiziksel olarak doğru** (`scripts/53_vpair_olcek.py`, 300 kare,
+gerçek konumda benzerlik dönüşümünün ölçeği, ≥60 iç nokta):
+
+| sorgu önbelleği | n | log ölçek ~ log(h/medyan) eğimi | korelasyon |
+|---|---|---|---|
+| sabit ölçek | 178 | **0,99** | 0,95 |
+| kare başına | 172 | **0,02** | 0,06 |
+
+Sabit ölçekte ölçek hatası yükseklikle birebir orantılı; kare başına ölçek
+onu tamamen kaldırıyor.
+
+**Ama uçtan uca sonuç iyileşmiyor** (`results/20_multiflight_vpair_*_ko.json`):
+
+| | medyan | p90 | ≤10 m | ≤20 m | >100 m |
+|---|---|---|---|---|---|
+| xfeat-lg sabit | 7,70 m | 437,5 m | %58,7 | %72,8 | %14,2 |
+| xfeat-lg kare başına | **7,21 m** | 678,1 m | %60,6 | %72,5 | %15,9 |
+| LoFTR sabit | 8,53 m | 562,6 m | %54,0 | %65,3 | %22,4 |
+| LoFTR kare başına | 9,03 m | 678,5 m | %52,9 | %63,5 | %25,3 |
+
+Medyan bir eşleyicide 0,5 m iyi, ötekinde 0,5 m kötü; p90 ikisinde de
+kötüleşiyor. Kayıp bölgeleri (>100 m) iki koşuda da aynı yerlerde: ~42-50,
+~78, ~85-90. km, yoğun orman. p90'daki fark hangi kaybın biraz daha uzun
+sürdüğüne bağlı (xfeat-lg sabitte en uzun kayıp 90. km'de 5,6 km, kare
+başında 47. km'de 8,6 km). Yani:
+- ±%15 ölçek hatasını eşleyiciler zaten tolere ediyor ve çevrimiçi ölçek
+  öğrenimi (`_note_scale`) odometride telafi ediyor; ölçek darboğaz değil.
+- Kayıplar ölçekten değil içerikten (sonbahar ormanı, Faz 37'deki iç nokta
+  <40 kareler). Çözüm ölçekte değil, yeniden yakalamada.
+
+Karar: seçenek kodda kalıyor, varsayılan kapalı; README'ye girmiyor.
+Bir not: gerçek kullanımda AGL, barometrik irtifa − DEM (tahmin edilen
+konumda) olurdu; burada DEM gerçek konumda okunuyor. Sonuç iyileşme
+getirmediği için bu ayrımın önemi kalmadı.

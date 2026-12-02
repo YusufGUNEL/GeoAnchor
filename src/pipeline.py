@@ -97,18 +97,22 @@ def estimate_drone_gsd(flight: Flight, n_pairs: int = 16) -> float:
     return float(np.median(ratios)) if ratios else float("nan")
 
 
-def cache_northup(flight: Flight, sat: SatelliteMap, gsd: float,
-                  cache_dir: Path) -> np.ndarray:
-    """Kuzey-yukari, uydu olcegine indirilmis kareleri diske yazar."""
+def cache_northup(flight: Flight, sat: SatelliteMap, gsd,
+                  cache_dir: Path, ad: str | None = None) -> np.ndarray:
+    """Kuzey-yukari, uydu olcegine indirilmis kareleri diske yazar.
+
+    gsd tek sayi (ucus boyunca sabit) ya da kare basina dizi olabilir.
+    """
     cache_dir.mkdir(parents=True, exist_ok=True)
-    p = cache_dir / f"northup_{flight.flight_id}_{OUT_PX}.npy"
+    gsd = np.broadcast_to(np.asarray(gsd, dtype=float), (flight.n_frames,))
+    p = cache_dir / f"northup_{ad or flight.flight_id}_{OUT_PX}.npy"
     if p.exists():
         return np.load(p, mmap_mode="r")
     arr = np.lib.format.open_memmap(p, mode="w+", dtype=np.uint8,
                                     shape=(flight.n_frames, OUT_PX, OUT_PX, 3))
     for i in range(flight.n_frames):
         im = cv2.imread(str(flight.image_path(i)))
-        nu = drone_to_northup(im, float(flight.df["Phi1"].iloc[i]), gsd,
+        nu = drone_to_northup(im, float(flight.df["Phi1"].iloc[i]), float(gsd[i]),
                               sat.gsd, TILE_M, yaw_sign=-1.0, out_px=OUT_PX)
         arr[i] = cv2.cvtColor(nu, cv2.COLOR_BGR2RGB)
     arr.flush()

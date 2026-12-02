@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TAG_SUFFIX = ""
 ESLEME_ARALIGI = 1  # >1: eşleme yalnızca her M. karede (asenkron hattın deterministik benzeri)
 STRIDE = 1          # >1: her STRIDE'inci kare (kare atlatma testi, yol haritası 1.3)
+KARE_OLCEK = False  # True: İHA ölçeği kare başına, yerden yükseklikle orantılı (VPAIR, Faz 38)
 OUT = ROOT / "results" / "20_multiflight.json"
 
 
@@ -81,9 +82,18 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
     print("   olcek %.4f m/px, ayak izi ~%.0f m" % (gsd, gsd * 3976), flush=True)
 
     # 2) kuzey-yukari onbellek + karo veritabani + sorgu gommeleri
-    q = P.cache_northup(flight, sat, gsd, CACHE)
+    qad = fid
+    if KARE_OLCEK:
+        # olcek yerden yukseklikle orantili; ucus olcegi medyan yukseklige karsilik gelir
+        h = d["height"].values.astype(float)
+        gsd = gsd * h / np.median(h)
+        qad = fid + "_ko"
+        rec["kare_olcek_p5_p95"] = [float(np.percentile(gsd, 5)),
+                                    float(np.percentile(gsd, 95))]
+    q = P.cache_northup(flight, sat, gsd, CACHE, ad=qad)
     tlat, tlon, temb = P.build_tiles(sat, emb, CACHE, fid)
-    qemb = P.embed_queries(q, emb, CACHE, fid)
+    qemb = P.embed_queries(q, emb, CACHE, qad)
+    gsd = float(np.median(gsd))
     rec["karo"] = int(len(tlat))
     if STRIDE > 1:
         idx = np.arange(0, flight.n_frames, STRIDE)
@@ -179,6 +189,8 @@ def main():
     ap.add_argument("--tag", default="")
     ap.add_argument("--stride", type=int, default=1)
     ap.add_argument("--esleme-araligi", type=int, default=1)
+    ap.add_argument("--kare-olcek", action="store_true",
+                    help="IHA olcegini kare basina yerden yukseklikle olcekle")
     ap.add_argument("--flights", default=None,
                     help="bosluklu liste; verilmezse hazir olanlarin hepsi")
     ap.add_argument("--veri", default=None,
@@ -187,8 +199,8 @@ def main():
     a = ap.parse_args()
 
     set_out(a.tag)
-    global STRIDE, ESLEME_ARALIGI, DATA
-    STRIDE, ESLEME_ARALIGI = a.stride, a.esleme_araligi
+    global STRIDE, ESLEME_ARALIGI, DATA, KARE_OLCEK
+    STRIDE, ESLEME_ARALIGI, KARE_OLCEK = a.stride, a.esleme_araligi, a.kare_olcek
     if a.veri:
         DATA = a.veri
     ready = (a.flights.split() if a.flights else
