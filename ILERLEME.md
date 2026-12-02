@@ -2019,7 +2019,8 @@ süre 280 sn (09 %20), yani sınır onları değiştirmezdi.
 ‡ veri bitti: uçulan 14,1 km, oynatılabilen 13,2 km; son karenin hatası donuyor.)
 
 Kapısız 6/9, kapılı 8/9. Kapı 05'te üç başarısızlığı (%20, %25, %30) kurtarıyor,
-üç başarılı koşuyu 4-13 m kötüleştiriyor (%10, %15 tur sonrası iniş, ölçüt içinde)
+iki başarılı koşuyu 12-13 m kötüleştiriyor (%10, %15: tur sonrası iniş, ölçüt
+içinde), ikisini 3-8 m iyileştiriyor (%35, %45)
 ve %55'i bozuyor; o pencerede veri bittiği için sonuç geçersiz. Kapısız
 koşuların bir kısmı (ilk dalga) 0,5 sim oranında koştu; ikinci dalga 0,99 ve
 sonuçlar ±1 m aynı, yalnız %25 29,5 → 30,2 m ile ölçütün öbür yanına geçti.
