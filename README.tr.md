@@ -76,6 +76,32 @@ bilinebilir.**
 
 ![Uçuş zorluğu](figures/tr/15_ucus_zorlugu.png)
 
+### İkinci veri kümesi: VPAIR (Almanya)
+
+Bunların tek bir veri kümesine özgü olmadığını sınamak için aynı hat hiç
+değiştirilmeden [VPAIR](https://github.com/AerVisLoc/vpair) üzerinde koşuldu:
+Bonn'un güneyinden Eifel'e 106 km'lik tek uçuş, 2706 kare, yerden ~310 m,
+farklı kamera, sonbahar yaprakları. Harita, eyaletlerin açık 0,5 m
+ortofotosu (NRW DOP, Rheinland-Pfalz DOP20 ©GeoBasis-DE / LVermGeoRP 2026);
+VPAIR'in kare başına referans görüntüleri konum sızdıracağı için
+kullanılmadı. Kalibrasyon yine ilk %20'de.
+
+| Eşleyici | Eşleşme oranı | Kapsama | Medyan | p90 | 10 m içinde | 20 m içinde |
+|---|---|---|---|---|---|---|
+| xfeat-lg | %70 | %100,0 | **7,70 m** | 437,51 m | %58,7 | %72,8 |
+| LoFTR | %70 | %100,0 | **8,53 m** | 562,63 m | %54,0 | %65,3 |
+
+Medyan, UAV-VisLoc'un en iyi uçuşu (03, 8,35 m) düzeyinde. Gerçek konumda
+önceden ölçülen eşleşme oranı %70; bu uçuşu "çalışır" grubuna koyuyor ve
+gerçekten çalışıyor. On uçuşa eklenince korelasyon −0,764'ten −0,749'a
+değişiyor. Yasa uçuşun *içinde* de tutuyor: eşit aralıklı 300 karede, gerçek
+konumda 40'tan az iç noktası olanların (%32, çoğu yoğun sonbahar ormanı)
+medyan hatası **120 m**, kalanların **5,5 m**. p90'ı bu orman kesimleri
+taşıyor; süzgeç orada odometriyle sürükleniyor, sonra kendiliğinden yeniden
+çapalanıyor (en kötü hata, xfeat-lg'de 19,9 km, oradaki tek bir yanlış kabulden); kayıptan sonra yeniden yakalama
+yavaş. Ayrıntı: [`ILERLEME.md`](ILERLEME.md) Faz 36–37,
+`results/20_multiflight_vpair_*.json`, `results/52_vpair_zorluk.json`.
+
 ### Ayrıntılı örnek olay: uçuş 03
 
 Belgenin geri kalanı uçuş 03'ü ayrıntısıyla inceliyor (768 kare, 74 km,
@@ -856,10 +882,11 @@ Hiçbir şey abartılmasın diye önce bunlar yazıldı.
 - **Montaj kalibrasyonu uçuşun ilk %20'sini kullanıyor.** Gerçek sistemlerde
   bu kurulumda bir kez yapılır; burada veriden yapıldı ve raporlanan her şey
   ayrılan geri kalan kısımda ölçüldü.
-- **On uçuş, hepsi tek veri kümesinden, hepsi Çin'de.** İrtifa 406–2572 m,
-  tarihler 2016–2023 arasına yayılıyor; ama her uçuş aynı çekim sistemini ve
-  aynı sınıf uydu haritasını kullanıyor. Burada hiçbir şey dağlık arazide veya
-  kışın nasıl davranacağını göstermiyor. Gece bölümü farklı bir sensör, ülke ve
+- **Tek veri kümesinden Çin'de on uçuş, artı Almanya'da bir uçuş.** İrtifa
+  406–2572 m, tarihler 2016–2023 arasına yayılıyor; ama on uçuş aynı çekim
+  sistemini ve aynı sınıf uydu haritasını kullanıyor. VPAIR uçuşu ikinci bir
+  ülke, kamera ve harita kaynağı ekliyor, ama tek irtifada tek bir uçuş.
+  Burada hiçbir şey dağlık arazide veya kışın nasıl davranacağını göstermiyor. Gece bölümü farklı bir sensör, ülke ve
   arazi kullanıyor ama o da ikinci bir tek veri kümesi, bir tarama değil.
 - **Gece sonuçları kare bazında, hiç sıralı değil.** Yukarıdaki her gece
   rakamı — kapı, yasa, çalışma noktası — tek tek karelerde ölçüldü. Termal veri

@@ -76,6 +76,33 @@ before flying, so you know in advance whether the system will work there.**
 
 ![Flight difficulty](figures/15_ucus_zorlugu.png)
 
+### Second dataset: VPAIR (Germany)
+
+To check that none of this is specific to one dataset, the same pipeline was
+run unchanged on [VPAIR](https://github.com/AerVisLoc/vpair): one 106 km
+flight south of Bonn into the Eifel, 2706 frames, ~310 m above ground, a
+different camera, autumn foliage. The basemap is the German states' open
+0.5 m orthophoto (NRW DOP, Rheinland-Pfalz DOP20 ©GeoBasis-DE / LVermGeoRP
+2026), not VPAIR's own per-frame reference images, which would leak position.
+Calibration on the first 20%, as above.
+
+| Matcher | Match rate | Coverage | Median | p90 | Within 10 m | Within 20 m |
+|---|---|---|---|---|---|---|
+| xfeat-lg | 70% | 100.0% | **7.70 m** | 437.51 m | 58.7% | 72.8% |
+| LoFTR | 70% | 100.0% | **8.53 m** | 562.63 m | 54.0% | 65.3% |
+
+The median is at the level of the best UAV-VisLoc flight (03, 8.35 m). The
+match rate, measured beforehand at the true position, is 70%, which puts the
+flight in the "works" group, and it does work. Adding it to the ten flights
+changes the correlation from −0.764 to −0.749. The law also holds *within*
+the flight: on 300 evenly spaced frames, those with fewer than 40 inliers at
+the true position (32%, mostly dense autumn forest) have a median error of
+**120 m**, the rest **5.5 m**. The p90 comes from those forest stretches,
+where the filter coasts on odometry and then re-anchors by itself (the worst
+error, 19.9 km with xfeat-lg, comes from one false acceptance there); re-acquisition after a loss is slow. Details:
+[`ILERLEME.md`](ILERLEME.md) phases 36–37, `results/20_multiflight_vpair_*.json`,
+`results/52_vpair_zorluk.json`.
+
 ### Flight 03 as a detailed case study
 
 The rest of this document dissects flight 03 (768 frames, 74 km, 77 minutes,
@@ -879,10 +906,12 @@ Written down first, so nothing here is oversold.
 - **The boresight calibration uses the first 20% of the flight.** Real systems
   do this once at installation; here it is done from data, and everything
   reported is evaluated on the held-out remainder.
-- **Ten flights, all from one dataset, all in China.** Altitudes span
-  406–2572 m and dates span 2016–2023, but every flight uses the same capture
-  system and the same class of satellite basemap. Nothing here demonstrates
-  behaviour over mountains or in winter. The night section does use a
+- **Ten flights from one dataset in China, plus one flight in Germany.**
+  Altitudes span 406–2572 m and dates span 2016–2023, but the ten flights use
+  the same capture system and the same class of satellite basemap. The VPAIR
+  flight adds a second country, camera and basemap source, but it is a single
+  flight at a single altitude. Nothing here demonstrates behaviour over
+  mountains or in winter. The night section does use a
   different sensor, country and terrain, but it is a second single dataset,
   not a survey.
 - **The night results are per-frame, never sequential.** Every night number
