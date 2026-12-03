@@ -929,8 +929,7 @@ Hiçbir şey abartılmasın diye önce bunlar yazıldı.
 ## Yeniden üretmek için
 
 ```bash
-pip install torch torchvision timm kornia opencv-python rasterio gdown huggingface_hub \
-            numpy pandas matplotlib imageio
+pip install -r requirements.txt
 
 # 1. veri (UAV-VisLoc'un 2,04 GB'lık örneği, uçuş 03)
 python -m gdown "https://drive.google.com/uc?id=16tY7tPZiNIoyAhknvyXnp0jAfccIcHtL"
@@ -972,6 +971,14 @@ python scripts/42_saglik.py --tag "xfeatlg_cov xfeatlg_m2 xfeatlg_m4" --out 42_s
 
 # otopilot döngüde (ArduPilot Windows SITL, yolu için bkz. sitl/ortak.py)
 python sitl/03_gps_kesintisi.py --kaynak 03 --bas 0.4 --hiz olcum --durgun 1 --hizsiz --inis-kapisi 25
+
+# ikinci veri kümesi, VPAIR: sorgular + poses.csv $GEOANCHOR_DATA/vpair/full içine,
+# Copernicus GLO-30 paftaları (Copernicus_DSM_*.tif) $GEOANCHOR_DATA/vpair/dem içine
+python scripts/50_vpair_harita.py         # harita: NRW DOP + RLP DOP20 (WMS), ±2 km koridor
+python scripts/51_vpair_ucus.py --yon-ofset 0 --egim-isaret 1 --yalpa-isaret 1
+python scripts/20_multiflight.py --veri $GEOANCHOR_DATA/vpair/ucus --flights vp --matcher xfeat-lg --tag vpair_xfeatlg
+python scripts/20_multiflight.py --veri $GEOANCHOR_DATA/vpair/ucus --flights vp --matcher loftr --tag vpair_loftr
+python scripts/52_vpair_zorluk.py --veri $GEOANCHOR_DATA/vpair/ucus   # eşleme oranı yasası, uçuşlar arası ve uçuş içi
 
 # makale: IEEE sütun ölçüsünde İngilizce şekiller, ardından arXiv paketi
 python scripts/30_paper_figures.py
@@ -1025,7 +1032,8 @@ sitl/                   ArduPilot SITL: MAVLink üzerinden GPS olarak GeoAnchor,
 night/                  gece termal konumlandırma (ayrı veri kümesi, bkz night/DURUM.md)
 paper/                  makale, şekilleri ve arXiv paketi
 space/                  sonuçları etkileşimli sunan Hugging Face Space
-results/                bu README'deki her sayının çıktığı JSON ve NPZ dosyaları
+results/                bu README'deki her sayının çıktığı JSON dosyaları (arkalarındaki
+                        NPZ dizileri betiklerle yeniden üretilir, depoda tutulmaz)
 ```
 
 `ILERLEME.md` tam çalışma günlüğü: her ölçüm, her çıkmaz sokak, bulunan her
@@ -1042,6 +1050,13 @@ Gece bölümü Boson-nighttime v1 kullanıyor (Hugging Face'te
 kullanımı ticari olmayan araştırma ve eğitimle sınırlıyor, uydu tarafı ise
 Microsoft'un kendi şartlarına tabi Bing görüntüsü. Verinin kendisi burada
 tutulmuyor — yalnızca ölçümlerin ne demek olduğunu gösteren şekiller var.
+
+İkinci gündüz veri kümesi VPAIR (Schleiss vd., 2022,
+[AerVisLoc/vpair](https://github.com/AerVisLoc/vpair)); akademik kullanım için
+yayımlandı. Haritası VPAIR'in kendisinden değil, eyaletlerin açık
+ortofotolarından üretiliyor: NRW DOP (Datenlizenz Deutschland – Zero 2.0) ve
+Rheinland-Pfalz DOP20 (©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, veri
+işlendi); yer yüksekliği Copernicus GLO-30 DEM'inden. Hiçbiri depoda değil.
 
 ## Lisans
 

@@ -90,6 +90,22 @@ def build() -> Claims:
     c.add("korelasyon", abs(float(np.corrcoef(x, np.log10(y))[0, 1])), 3,
           [EN, TR, TEX, SIU])
 
+    # --- second dataset: VPAIR ---------------------------------------------
+    vp = load(RES / "52_vpair_zorluk.json")
+    for tag, label in (("vpair_xfeatlg", "VPAIR xfeat-lg"), ("vpair_loftr", "VPAIR LoFTR")):
+        row = load(RES / f"20_multiflight_{tag}.json")["vp"]
+        c.add(f"{label} medyan", row["medyan_m"], 2, [EN, TR])
+        c.add(f"{label} p90", row["p90_m"], 2, [EN, TR])
+    c.add("VPAIR esleme orani", vp["olcum"]["tutma_orani"] * 100, 0, [EN, TR], pct=True)
+    # The law with VPAIR added as an eleventh flight, LoFTR like the other ten.
+    c.add("korelasyon + VPAIR",
+          abs(float(np.corrcoef(np.append(x, vp["olcum"]["tutma_orani"] * 100),
+                                np.log10(np.append(y, vp["olculen_medyan_m_loftr"])))[0, 1])),
+          3, [EN, TR])
+    ic = vp["ucus_ici"]
+    c.add("VPAIR ic nokta <40 medyan", ic["medyan_hata_ic_lt40"], 0, [EN, TR])
+    c.add("VPAIR ic nokta >=40 medyan", ic["medyan_hata_ic_ge40"], 1, [EN, TR])
+
     # --- odometry drift on flight 03 --------------------------------------
     vo = np.load(RES / "06_odometry.npz")
     # TEX is left out: geoanchor.tex is the text of arXiv:2612.00042v1, which

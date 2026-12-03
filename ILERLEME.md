@@ -1068,7 +1068,7 @@ Yani Gradio baştan beri gereksiz bir bağımlılıktı ve bunu fatura fark etti
 
 `space/index.html`: tek JSON çekip grafikleri Plotly ile çizen static sayfa.
 `hazirla.py` artık kopyalamıyor damıtıyor — NPZ dizileri 90 KB'lik tek
-`data.json`'a giriyor (her ikinci kare; 768 nokta 900 pikselden fazla).
+`space/assets/data.json`'a giriyor (her ikinci kare; 768 nokta 900 pikselden fazla).
 
 Sayfa üç kez boş açıldı, üçü de ayrı sebepten:
 
@@ -1972,7 +1972,7 @@ değiştirilmedi (makale arXiv'de, karar bekliyor).
 Ek (aynı gece): eşik ve yoldaki kayma.
 
 Uçuş 09, 10 pencere, aynı ayarlar, yalnız S değişiyor
-(`results/sitl_03_09*_kapi15.json`, `_kapi40.json`):
+(`results/sitl_03_09*_kapi15.json`, `results/sitl_03_09*_kapi40.json`):
 
 | S | katı başarı | not |
 |---|---|---|

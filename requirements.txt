@@ -22,3 +22,8 @@ pytest
 # Fast matchers (roadmap 1.5). XFeat itself is loaded via torch.hub
 # (verlab/accelerated_features) on first use, no package needed.
 lightglue @ git+https://github.com/cvg/LightGlue.git
+
+# sitl/: GeoAnchor as a GPS over MAVLink to ArduPilot SITL.
+pymavlink>=2.4
+# scripts/50_vpair_harita.py: German state orthophotos over WMS.
+requests>=2.31

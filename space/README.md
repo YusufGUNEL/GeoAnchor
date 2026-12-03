@@ -28,7 +28,7 @@ python space/hazirla.py     # distil results/ and night/sonuclar/ into assets/
 python space/dagit.py       # create the Space and upload
 ```
 
-`hazirla.py` turns the per-flight NPZ arrays into one `data.json` — thinned to
+`hazirla.py` turns the per-flight NPZ arrays into one `space/assets/data.json` — thinned to
 every second frame, with NaN written as null so a frame that produced no fix
 draws as a gap — and copies the two media files the page embeds. `dagit.py`
 refuses to upload if those assets are missing.
