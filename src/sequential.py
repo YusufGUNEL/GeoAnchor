@@ -75,8 +75,16 @@ class SequentialLocalizer:
                  use_blur_matching: bool = True,
                  expected_scale: float | None = None,
                  query_m: float = 300.0,
+                 reacq_radius_m: float = 0.0,
+                 reacq_min_inliers: int = 0,
                  seed: int = 0):
         self.sat = sat
+        # >0: kayıpken önce tahmin çevresindeki bu yarıçapta ara (Faz 39);
+        # 0: eski davranış, doğrudan haritanın tamamı.
+        self.reacq_radius_m = reacq_radius_m
+        # >0: yeniden konumlanma yalnız bu kadar iç noktayla kabul (Faz 39);
+        # VPAIR'de yanlış kabuller 40-80, doğrular 271-1074 iç noktaydı.
+        self.reacq_min_inliers = reacq_min_inliers
         self.loc = loc
         self.att = att
         self.lat0, self.lon0 = lat0, lon0
@@ -323,10 +331,21 @@ class SequentialLocalizer:
         if (not cands and self.pf.is_lost()
                 and self._since_reloc >= self.reloc_cooldown):
             self._since_reloc = 0
-            f = self.loc.localize(qg, qemb, pitch, roll, height, yaw)
-            res.n_loftr += f.n_tried
+            f = None
+            if self.reacq_radius_m > 0:
+                # Faz 39: VPAIR kayıplarında gerçek konum çoğu zaman tahminden
+                # 0,2-1 km uzakta ve eşlenebilir (1322 iç noktaya kadar), ama
+                # yakın arama 400 m'de kalıyor, 23 002 karoluk tam harita
+                # getirmesi de doğru karoyu bulamıyor. Getirmeyi diskle sınırla.
+                la0, lo0 = self.to_latlon(pn, pe)
+                f = self.loc.localize(qg, qemb, pitch, roll, height, yaw,
+                                      near=(float(la0), float(lo0), self.reacq_radius_m))
+                res.n_loftr += f.n_tried
+            if f is None or not f.ok or f.inliers < self.reacq_min_inliers:
+                f = self.loc.localize(qg, qemb, pitch, roll, height, yaw)
+                res.n_loftr += f.n_tried
             res.relocalized = True
-            if f.ok:
+            if f.ok and f.inliers >= self.reacq_min_inliers:
                 n_, e_ = self.to_local(f.lat, f.lon)
                 # Ölçümü doğrudan dayatmak yerine aday olarak ver: yanlışsa
                 # süzgeç onu yine de eleyebilsin.

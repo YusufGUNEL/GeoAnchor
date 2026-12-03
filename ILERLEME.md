@@ -2232,3 +2232,53 @@ Karar: seçenek kodda kalıyor, varsayılan kapalı; README'ye girmiyor.
 Bir not: gerçek kullanımda AGL, barometrik irtifa − DEM (tahmin edilen
 konumda) olurdu; burada DEM gerçek konumda okunuyor. Sonuç iyileşme
 getirmediği için bu ayrımın önemi kalmadı.
+
+## Faz 39 — VPAIR'de kayıptan sonra yeniden yakalama (2026-12-03)
+
+Faz 38'in sonucu: kayıplar ölçekten değil ormandan, sorun yeniden yakalamada.
+
+**Teşhis** (`results/20_flight_vp_vpair_xfeatlg.npz` + `52_vpair_ucus_ici.npz`):
+- Kayıplar sırasında süzgeç her ~5 karede tam harita araması yapıyor
+  (78-83. km'deki 130 karelik kayıpta 25 kez), ama hiçbiri tutmuyor.
+- Oysa gerçek konumda kare çoğu zaman eşlenebilir: 2053. karede 1322 iç
+  nokta varken hata 463 m; 2343-2370 arası 235-1124 iç nokta varken hata
+  ~19,9 km. Gerçek konum tahminden 0,2-1 km uzakta: yakın arama (400 m, en
+  yakın 3 karo) oraya ulaşmıyor, 23 002 karoluk tam harita getirmesi de
+  doğru karoyu ilk sıralara koyamıyor.
+- Yanlış yeniden konumlanmalar 40-80 iç noktayla kabul ediliyor (eşik 40);
+  19,9 km'lik sıçrama 40 iç noktalık bir kabul. Doğru olanlar 271-1074.
+
+**Çeşitler** (`20_multiflight.py`, ikisi de varsayılan kapalı, önceki
+sonuçlar değişmiyor):
+- `--yakalama-yaricap R`: kayıpken getirme önce tahmin çevresindeki R
+  metrelik diskle sınırlanıyor (`localize(near=...)`), tutmazsa tam harita.
+- `--yakalama-ic N`: yeniden konumlanma yalnız ≥N iç noktayla kabul.
+
+**Sonuç** (VPAIR, xfeat-lg, tüm uçuş, `results/20_multiflight_vpair_xfeatlg*.json`):
+
+| | medyan | p90 | en kötü | ≤10 m | ≤20 m | >100 m | çağrı/kare |
+|---|---|---|---|---|---|---|---|
+| taban | 7,70 m | 437,5 m | 19 939 m | %58,7 | %72,8 | %14,2 | 2,34 |
+| disk 1500 m | 7,29 m | 471,3 m | 20 723 m | %60,1 | %73,9 | %14,5 | 2,49 |
+| eşik 100 | 7,46 m | 554,8 m | 2 431 m | %59,3 | %72,4 | %17,3 | 2,38 |
+| **disk 1500 + eşik 100** | **6,92 m** | **106,2 m** | **762 m** | **%63,3** | **%78,1** | **%10,2** | 2,31 |
+
+- İkisi tek başına işe yaramıyor, birlikte p90'ı 4 kat düşürüyor.
+  Disk tek başına doğru yeri buluyor ama zayıf yanlışları da (51. km'de
+  kayıp 41 → 145 kare, en kötü 5,6 km). Eşik tek başına yanlışları kesiyor
+  ama tam harita getirmesi doğruyu zaten bulamadığı için kayıplar uzuyor.
+  Disk adayları getiriyor, eşik ayıklıyor.
+- Maliyet artmıyor (2,34 → 2,31 eşleyici çağrısı/kare).
+- Kalan kayıplar (>100 m, ≥5 kare): 47,3 km 15 kare, 50,5-55,1 km 127 kare
+  (en kötü 762 m), 81,4-83,4 km 48 kare, 85,2-85,9 km 21 kare, 90,3-91,7 km
+  33 kare. Faz 37'nin örneklediği karelerde bu kesimlerin çoğunda gerçek
+  konumda iç nokta 0-10: eşlenebilir değiller, odometriyle geçiliyorlar.
+
+**Dürüstlük notu:** eşik (100) ve yarıçap (1500 m) bu uçuşun kayıplarına
+bakılarak seçildi, ayrık bir veride ölçülmedi. Bu sonuç ayarlanmış sonuçtur.
+Varsayılan açılmadan önce UAV-VisLoc'un 10 uçuşunda (LoFTR ve xfeat-lg)
+denenmeli: oradaki doğru yeniden konumlanmalar 100 iç noktanın altında
+kalıyorsa eşik zarar verir. README'ye girmiyor.
+
+Süre notu: koşular 23-34 dk, Faz 36'daki taban 78 dk; çağrı sayısı aynı
+olduğu için fark yöntemden gelmiyor, nedeni ölçülmedi.

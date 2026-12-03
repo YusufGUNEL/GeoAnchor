@@ -42,6 +42,8 @@ TAG_SUFFIX = ""
 ESLEME_ARALIGI = 1  # >1: eşleme yalnızca her M. karede (asenkron hattın deterministik benzeri)
 STRIDE = 1          # >1: her STRIDE'inci kare (kare atlatma testi, yol haritası 1.3)
 KARE_OLCEK = False  # True: İHA ölçeği kare başına, yerden yükseklikle orantılı (VPAIR, Faz 38)
+YAKALAMA_M = 0.0    # >0: kayıpken önce tahmin çevresinde bu yarıçapta ara (Faz 39)
+YAKALAMA_IC = 0     # >0: yeniden konumlanmayı yalnız bu kadar iç noktayla kabul et (Faz 39)
 OUT = ROOT / "results" / "20_multiflight.json"
 
 
@@ -134,7 +136,13 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
     # 5) sirali fuzyon
     loc = SingleFrameLocalizer(sat, tlat, tlon, temb, matcher, att)
     lat0, lon0 = float(d["lat"].iloc[0]), float(d["lon"].iloc[0])
-    seq = SequentialLocalizer(sat, loc, att, lat0, lon0, pf_cfg=PFConfig(), seed=0)
+    seq = SequentialLocalizer(sat, loc, att, lat0, lon0, pf_cfg=PFConfig(),
+                              reacq_radius_m=YAKALAMA_M, reacq_min_inliers=YAKALAMA_IC,
+                              seed=0)
+    if YAKALAMA_M:
+        rec["yakalama_m"] = YAKALAMA_M
+    if YAKALAMA_IC:
+        rec["yakalama_ic"] = YAKALAMA_IC
     err = np.full(flight.n_frames, np.nan)
     nl = np.zeros(flight.n_frames)
     cov = np.full((flight.n_frames, 2, 2), np.nan)   # 1.6 saglik kalibrasyonu icin
@@ -191,6 +199,10 @@ def main():
     ap.add_argument("--esleme-araligi", type=int, default=1)
     ap.add_argument("--kare-olcek", action="store_true",
                     help="IHA olcegini kare basina yerden yukseklikle olcekle")
+    ap.add_argument("--yakalama-yaricap", type=float, default=0.0,
+                    help="kayipken once tahmin cevresinde bu yaricapta (m) ara; 0 = kapali")
+    ap.add_argument("--yakalama-ic", type=int, default=0,
+                    help="yeniden konumlanmayi yalniz bu kadar ic noktayla kabul et; 0 = kapali")
     ap.add_argument("--flights", default=None,
                     help="bosluklu liste; verilmezse hazir olanlarin hepsi")
     ap.add_argument("--veri", default=None,
@@ -199,8 +211,9 @@ def main():
     a = ap.parse_args()
 
     set_out(a.tag)
-    global STRIDE, ESLEME_ARALIGI, DATA, KARE_OLCEK
+    global STRIDE, ESLEME_ARALIGI, DATA, KARE_OLCEK, YAKALAMA_M, YAKALAMA_IC
     STRIDE, ESLEME_ARALIGI, KARE_OLCEK = a.stride, a.esleme_araligi, a.kare_olcek
+    YAKALAMA_M, YAKALAMA_IC = a.yakalama_yaricap, a.yakalama_ic
     if a.veri:
         DATA = a.veri
     ready = (a.flights.split() if a.flights else

@@ -137,10 +137,18 @@ class SingleFrameLocalizer:
         return float(la), float(lo)
 
     def localize(self, query_gray: np.ndarray, query_emb: np.ndarray,
-                 pitch: float, roll: float, height: float, yaw: float) -> Fix:
-        """Haritanın tamamında arar ve düzeltilmiş konumu döndürür."""
+                 pitch: float, roll: float, height: float, yaw: float,
+                 near: tuple[float, float, float] | None = None) -> Fix:
+        """Haritanın tamamında (near verilirse (lat, lon, yarıçap_m) diskinde) arar
+        ve düzeltilmiş konumu döndürür."""
         sims = query_emb @ self.tile_emb.T
+        if near is not None:
+            la0, lo0, r_m = near
+            d2 = (((self.tile_lat - la0) * self.m_lat) ** 2
+                  + ((self.tile_lon - lo0) * self.m_lon) ** 2)
+            sims = np.where(d2 <= r_m ** 2, sims, -np.inf)
         order = np.argsort(-sims)[:self.topk_pool]
+        order = order[np.isfinite(sims[order])]
         cands = suppress_neighbors(self.tile_lat, self.tile_lon, order,
                                    self.cand_sep_m, self.max_cands)
         best = Fix(n_tried=0)
