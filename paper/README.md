@@ -10,9 +10,9 @@ compiled to `geoanchor.pdf`.
 The values the result files give are 2798 m (not 2803 m) final drift on flight
 03, 3.789% (not 3.795%) of distance travelled, and 648 m / 0.877% (not
 639 m / 0.865%) after compass and scale calibration. The difference is under
-1.5% and changes no conclusion. The READMEs and the SİU version carry the
-corrected values; `geoanchor.tex` is kept as submitted and will be corrected
-in the next arXiv version.
+1.5% and changes no conclusion. `geoanchor.tex` now holds the corrected
+values and a VPAIR paragraph in the limitations, ready as v2 (see `ARXIV.md`);
+`geoanchor.pdf` stays the v1 PDF until v2 is announced.
 
 **Title:** *Knowing When You Do Not Know: Sequential Map-Anchored Visual
 Localization for GNSS-Denied UAV Flight*

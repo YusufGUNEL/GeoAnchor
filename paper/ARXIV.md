@@ -52,10 +52,10 @@ evaluate on ten real UAV survey flights spanning 406-2572 m altitude, 9-103 km
 per flight and acquisition dates from 2016 to 2023. On the seven flights whose
 imagery is usable against the basemap the system holds a median error of
 8.4-24.8 m with >=99.7% of frames localised, while visual odometry alone drifts
-2803 m over 74 km. The same machinery gives two further results. The residual
+2798 m over 74 km. The same machinery gives two further results. The residual
 rotation of each map match exposes the platform's heading error, so the system
 can calibrate its own magnetometer deviation without GNSS, cutting odometry
-drift from 3.795% to 0.865% of distance travelled. The match rate, which can be
+drift from 3.789% to 0.877% of distance travelled. The match rate, which can be
 measured on a planned route before flight, predicts whether the system will
 work there at all (rho = -0.764 against log error, with a threshold near 50%).
 We also report a negative result. Replacing LoFTR with RoMa raises the match
@@ -71,6 +71,22 @@ nothing when the imagery does not match.
 - [ ] The tarball extracts to `geoanchor.tex` + `figures/` at the top level,
       not inside an extra directory.
 - [ ] GitHub repository is public and its README matches the paper's numbers.
+
+## v2 (replacement)
+
+`geoanchor.tex` in this directory is the v2 source; `geoanchor.pdf` is still
+the v1 PDF arXiv built. To submit, rebuild the tarball, then on arXiv choose
+*Replace* on 2612.00042 (not a new submission) and paste the abstract above,
+which carries the corrected numbers.
+
+**Comments field (v2)**
+
+    v2: corrected visual-odometry drift figures (2798 m, 3.789% -> 0.877%; v1
+    quoted a stale summary), added a second dataset (VPAIR, Germany) to the
+    limitations. 6 pages, 3 figures, 2 tables. Code and every reported
+    measurement: https://github.com/YusufGUNEL/GeoAnchor
+
+After it is announced, replace `geoanchor.pdf` with the v2 PDF arXiv built.
 
 ## After submitting
 

@@ -35,10 +35,10 @@ ten real UAV survey flights spanning 406--2572\,m altitude, 9--103\,km per
 flight and acquisition dates from 2016 to 2023. On the seven flights whose
 imagery is usable against the basemap the system holds a median error of
 8.4--24.8\,m with $\geq$99.7\% of frames localised, while visual odometry
-alone drifts 2803\,m over 74\,km. The same machinery gives two further
+alone drifts 2798\,m over 74\,km. The same machinery gives two further
 results. The residual rotation of each map match exposes the platform's
 heading error, so the system can calibrate its own magnetometer deviation
-without GNSS, cutting odometry drift from 3.795\% to 0.865\% of distance
+without GNSS, cutting odometry drift from 3.789\% to 0.877\% of distance
 travelled. The \emph{match rate}, which can be measured on a planned route
 before flight, predicts whether the system will work there at all
 ($\rho=-0.764$ against log error, with a threshold near 50\%). We also report
@@ -59,7 +59,7 @@ odometry, unmanned aerial vehicles, image matching
 An unmanned aerial vehicle whose GNSS receiver is jammed or spoofed loses
 absolute position. Inertial and visual odometry continue to supply relative
 motion, but their error accumulates without bound: on the 74\,km flight
-studied here, frame-to-frame visual odometry ends 2803\,m from truth. The
+studied here, frame-to-frame visual odometry ends 2798\,m from truth. The
 established remedy is to carry a georeferenced satellite basemap and recover
 absolute position by matching what the camera sees against it.
 
@@ -228,8 +228,8 @@ $-1.93^\circ$ ($\sigma=0.86$) on the northwest legs and $-7.08^\circ$
 the signature of magnetometer hard-iron distortion. The GNSS-derived odometry
 direction bias on the same legs was $+1.65^\circ$ and $+7.22^\circ$: same
 magnitudes, opposite sign, as the geometry predicts. Feeding a running estimate
-of this residual back into the odometry reduced drift from 3.795\% to 0.865\%
-of distance travelled, that is 2803\,m to 639\,m over 74\,km, using no
+of this residual back into the odometry reduced drift from 3.789\% to 0.877\%
+of distance travelled, that is 2798\,m to 648\,m over 74\,km, using no
 positioning information of any kind. The scale component of the same homography
 similarly corrects the assumed ground sampling distance as terrain elevation
 changes.
@@ -242,7 +242,7 @@ changes.
 \caption{Flight 03 (768 frames, 74\,km, 466\,m AGL) over its
 8.8$\times$7.3\,km orthophoto. Both panels share one frame of reference.
 (a) Visual odometry alone accumulates heading and scale error until it leaves
-the basemap entirely, ending 2803\,m from truth ($\times$). (b) The same
+the basemap entirely, ending 2798\,m from truth ($\times$). (b) The same
 odometry anchored by map matches stays on the true track for every frame; the
 marked frames are the four segments where matching collapses and the filter
 coasts on the motion model alone until it re-anchors.}
@@ -329,7 +329,7 @@ fail.
 Fig.~\ref{fig:trajectory} shows the two failure regimes on the map itself and
 Fig.~\ref{fig:cdf} the resulting error distributions.
 On flight 03, comparing the three approaches directly: visual odometry alone
-covers every frame but drifts to 2803\,m; single-frame map matching achieves
+covers every frame but drifts to 2798\,m; single-frame map matching achieves
 5.46\,m median but only on the 76.6\% of frames it can solve, at 3.80 matching
 calls per frame; the fused system covers 100\% of frames at 6.20\,m median with
 1.52 calls per frame. The single-frame baseline produces no gross outliers
@@ -479,7 +479,15 @@ nothing.
 
 All ten flights come from one dataset and one country, and although altitudes
 span 406--2572\,m and dates 2016--2023, the capture system and basemap class
-are common to all. Three of the ten fail, and while the cause is measured, it
+are common to all. A second dataset narrows this only partly: on VPAIR, one
+106\,km flight in Germany at about 310\,m above ground with a different camera
+and a basemap built from the states' open orthophotos, the unchanged pipeline
+gives a median error of 7.70\,m (XFeat with LighterGlue) and 8.53\,m (LoFTR)
+on every frame. Its match rate, measured beforehand, is 70\%, which the law
+places in the working group, and adding it changes $\rho$ from $-0.764$ to
+$-0.749$. Its p90 of 438--563\,m comes from dense autumn forest, where matching
+stops and re-acquisition after the loss is slow. It is still a single flight
+at a single altitude. Three of the ten fail, and while the cause is measured, it
 is also a real operational limit. Processing is offline at 866\,ms per frame on
 a laptop GPU; frames arrive every 7\,s in this data, so it is comfortably
 real-time for these flights, but it has not been run on embedded hardware.
