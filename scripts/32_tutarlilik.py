@@ -107,11 +107,13 @@ def build() -> Claims:
     c.add("VPAIR ic nokta >=40 medyan", ic["medyan_hata_ic_ge40"], 1, [EN, TR])
 
     # --- odometry drift on flight 03 --------------------------------------
-    vo = np.load(RES / "06_odometry.npz")
+    # The JSON, not the NPZ: NPZ files are not committed, and the JSON was
+    # regenerated from the NPZ (both give 2798 m), so a clone can run this.
+    vo = load(RES / "06_odometry.json")
     # TEX is left out: geoanchor.tex is the text of arXiv:2612.00042v1, which
     # quotes 2803 m from a stale summary JSON (the NPZ gives 2798 m). It is
     # corrected in the next arXiv version, not silently in place.
-    c.add("odometri son hata", float(vo["err"][-1]), 0, [EN, TR, SIU])
+    c.add("odometri son hata", vo["son_hata_m"], 0, [EN, TR, SIU])
 
     # --- night: verification ----------------------------------------------
     dog = load(NIGHT / "03_dogrulama_1000.json")
