@@ -2306,7 +2306,7 @@ yeniden koşulmadı (160 dk).
 ≤10 m oranı 5 uçuşta artıyor, hiçbirinde düşmüyor. Eşleyici çağrısı/kare
 10 uçuşun hepsinde artıyor (%0-15, en çok 10: 4,87 → 5,59).
 
-**LoFTR (7/10 uçuş, 09-11 gece bitmedi): kötüleştiriyor.**
+**LoFTR (10 uçuş): kötüleştiriyor.**
 
 | uçuş | medyan | p90 | en kötü |
 |---|---|---|---|
@@ -2317,9 +2317,12 @@ yeniden koşulmadı (160 dk).
 | 05 | 18,1 → 17,1 m | 193 → 219 m | 491 → 504 m |
 | 06 | 15,2 → 15,1 m | 362 → 362 m | aynı |
 | 08 | 637 → 668 m | 3806 → 4200 m | aynı |
+| 09 | aynı | aynı | aynı |
+| 10 | 136,6 → **395,5 m** | 330 → 567 m | 450 → 712 m |
+| 11 | 24,7 → 24,7 m | 427 → 426 m | 4820 → 4787 m |
 
-p90 7 uçuşun 7'sinde, en kötü hata 5'inde kötüleşiyor; çağrı/kare medyanı
-2,54 → 2,89. Kayıpları kısaltmıyor, uzatıyor.
+p90 10 uçuşun 8'inde, en kötü hata 6'sında kötüleşiyor; çağrı/kare medyanı
+2,93 → 3,19. Kayıpları kısaltmıyor, uzatıyor.
 
 Okuma (doğrulanmadı): eşik 100 iç nokta xfeat-lg'nin iç nokta ölçeğinde
 seçildi; LoFTR'de doğru yeniden konumlanmaların bir kısmı 100'ün altında
@@ -2329,4 +2332,4 @@ konumlanmaların iç nokta dağılımı.
 
 Karar: varsayılan kapalı kalıyor. Eşik eşleyiciden bağımsız değil; LoFTR
 için ayrı ayarlanmadan açılamaz. LoFTR tabanının bugünkü kodla yeniden
-koşulması ve 09-11 eksik.
+koşulması eksik.
