@@ -2282,3 +2282,51 @@ kalıyorsa eşik zarar verir. README'ye girmiyor.
 
 Süre notu: koşular 23-34 dk, Faz 36'daki taban 78 dk; çağrı sayısı aynı
 olduğu için fark yöntemden gelmiyor, nedeni ölçülmedi.
+
+## Faz 40 — Ayarlı yeniden yakalama UAV-VisLoc'ta (2026-12-04)
+
+Soru: Faz 39'un VPAIR'de ayarlanan çeşidi (`--yakalama-yaricap 1500
+--yakalama-ic 100`) UAV-VisLoc'un 10 uçuşunda zarar veriyor mu?
+Karşılaştırma `scripts/54_yakalama_visloc.py`, sonuç `results/54_yakalama_visloc.json`.
+
+**Taban:** xfeat-lg tabanı bugünkü kodla yeniden koşuldu
+(`20_multiflight_xfeatlg_t40.json`); 29.11 sonucunu uçuş uçuş medyanda 0,2 m
+içinde tekrarlıyor. LoFTR tabanı 29.11 koşusu (`20_multiflight_loftr_cov.json`),
+yeniden koşulmadı (160 dk).
+
+**xfeat-lg (10 uçuş): zarar yok, zayıf uçuşta kazanç.**
+
+| uçuş | medyan | p90 | en kötü |
+|---|---|---|---|
+| 02 | 27,5 → 24,9 m | 390 → 365 m | aynı |
+| 08 | 62,0 → **38,6 m** | 1809 → 1781 m | 5135 → 4063 m |
+| 05 | aynı | 68 → 74 m | aynı |
+| diğer 7 | ±0,3 m | ±1 m | aynı ya da iyi |
+
+≤10 m oranı 5 uçuşta artıyor, hiçbirinde düşmüyor. Eşleyici çağrısı/kare
+10 uçuşun hepsinde artıyor (%0-15, en çok 10: 4,87 → 5,59).
+
+**LoFTR (7/10 uçuş, 09-11 gece bitmedi): kötüleştiriyor.**
+
+| uçuş | medyan | p90 | en kötü |
+|---|---|---|---|
+| 01 | 21,4 → 22,8 m | 118 → 153 m | 245 → 445 m |
+| 02 | 47,9 → 52,0 m | 391 → 416 m | 1097 → 1408 m |
+| 03 | 8,2 → 8,2 m | 20,0 → 20,6 m | aynı |
+| 04 | 16,1 → 16,1 m | 245 → 280 m | 798 → 921 m |
+| 05 | 18,1 → 17,1 m | 193 → 219 m | 491 → 504 m |
+| 06 | 15,2 → 15,1 m | 362 → 362 m | aynı |
+| 08 | 637 → 668 m | 3806 → 4200 m | aynı |
+
+p90 7 uçuşun 7'sinde, en kötü hata 5'inde kötüleşiyor; çağrı/kare medyanı
+2,54 → 2,89. Kayıpları kısaltmıyor, uzatıyor.
+
+Okuma (doğrulanmadı): eşik 100 iç nokta xfeat-lg'nin iç nokta ölçeğinde
+seçildi; LoFTR'de doğru yeniden konumlanmaların bir kısmı 100'ün altında
+kalıyor olabilir — Faz 39'un uyardığı durum. Çağrı sayısındaki artış da
+reddedilen denemelerle uyumlu. Kontrol: LoFTR'de kabul edilen yeniden
+konumlanmaların iç nokta dağılımı.
+
+Karar: varsayılan kapalı kalıyor. Eşik eşleyiciden bağımsız değil; LoFTR
+için ayrı ayarlanmadan açılamaz. LoFTR tabanının bugünkü kodla yeniden
+koşulması ve 09-11 eksik.
