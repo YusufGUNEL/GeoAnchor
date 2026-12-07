@@ -51,6 +51,13 @@ class StepResult:
     scale_corr: float = float("nan")
     meas_north: float = float("nan")   # ham olcum (suzgecten gecmemis) — teshis
     meas_east: float = float("nan")
+    # Faz 41 teshis: yeniden konumlanma denemesi (kabul/ret fark etmeksizin)
+    reloc_disk_ic: int = -1             # disk aramasi ic nokta (-1: denenmedi)
+    reloc_disk_north: float = float("nan")
+    reloc_disk_east: float = float("nan")
+    reloc_ic: int = -1                  # son karar verilen aramanin ic noktasi
+    reloc_north: float = float("nan")
+    reloc_east: float = float("nan")
     pred_north: float = float("nan")   # olcum oncesi tahmin — teshis
     pred_east: float = float("nan")
     ms: float = 0.0
@@ -341,10 +348,16 @@ class SequentialLocalizer:
                 f = self.loc.localize(qg, qemb, pitch, roll, height, yaw,
                                       near=(float(la0), float(lo0), self.reacq_radius_m))
                 res.n_loftr += f.n_tried
+                res.reloc_disk_ic = int(f.inliers) if f.ok else 0
+                if f.ok:
+                    res.reloc_disk_north, res.reloc_disk_east = map(float, self.to_local(f.lat, f.lon))
             if f is None or not f.ok or f.inliers < self.reacq_min_inliers:
                 f = self.loc.localize(qg, qemb, pitch, roll, height, yaw)
                 res.n_loftr += f.n_tried
             res.relocalized = True
+            res.reloc_ic = int(f.inliers) if f.ok else 0
+            if f.ok:
+                res.reloc_north, res.reloc_east = map(float, self.to_local(f.lat, f.lon))
             if f.ok and f.inliers >= self.reacq_min_inliers:
                 n_, e_ = self.to_local(f.lat, f.lon)
                 # Ölçümü doğrudan dayatmak yerine aday olarak ver: yanlışsa

@@ -2333,3 +2333,61 @@ konumlanmaların iç nokta dağılımı.
 Karar: varsayılan kapalı kalıyor. Eşik eşleyiciden bağımsız değil; LoFTR
 için ayrı ayarlanmadan açılamaz. LoFTR tabanının bugünkü kodla yeniden
 koşulması eksik.
+
+## Faz 41 — LoFTR'de yeniden konumlanma eşiği (2026-12-07)
+
+Soru: Faz 40'ta LoFTR'yi bozan şey 100 iç nokta eşiği mi; LoFTR'de doğru
+ve yanlış yeniden konumlanmalar iç nokta sayısıyla ayrılıyor mu?
+
+**Tanı:** `SequentialLocalizer` her yeniden konumlanma denemesinin iç nokta
+sayısını ve konumunu kabul/ret fark etmeksizin `StepResult`'a yazıyor
+(`reloc_*`); `20_multiflight.py` bunu NPZ'de `reloc` olarak saklıyor.
+Faz 40'ın LoFTR çeşidi (`--yakalama-yaricap 1500 --yakalama-ic 100`) bu
+kayıtla yeniden koşuldu (`loftr_yk1500_ic100_tani`); 10 uçuşun sonuçları
+Faz 40 ile aynı (ör. 10: medyan 395,5 m). Dağılım
+`scripts/55_yakalama_ic_dagilim.py`, `results/55_yakalama_ic_dagilim.json`.
+Doğru: yeniden konumlanma gerçek konuma ≤150 m.
+
+353 denemenin 60'ı eşleşme buldu; 58'i doğru, 2'si yanlış.
+
+| | iç nokta p10 | p25 | p50 | p75 | p90 |
+|---|---|---|---|---|---|
+| doğru (58) | 66 | 101 | 208 | 428 | 1173 |
+| yanlış (2) | 304 | 316 | 338 | 359 | 372 |
+
+Eşik 100 doğruların %24'ünü atıyor, yanlışların hiçbirini atmıyor; iki
+yanlışı ayıklamak için gereken eşik (≥400) doğruların %72'sini atıyor.
+LoFTR'de iç nokta sayısı yanlışları ayırmıyor; Faz 40'taki bozulma
+reddedilen doğru denemelerden geliyor.
+
+**Eşiksiz çeşit:** `--yakalama-yaricap 1500 --yakalama-ic 0` (kabul için
+yalnız yerelleştiricinin kendi 40 iç nokta sınırı), 10 uçuş,
+`20_multiflight_loftr_yk1500_ic0.json`, karşılaştırma `54_yakalama_visloc.py`
+("LoFTR ic0"). Taban yine 29.11 koşusu (`loftr_cov`).
+
+| uçuş | medyan | p90 | en kötü |
+|---|---|---|---|
+| 02 | 47,9 → 44,8 m | 391 → 365 m | aynı |
+| 08 | 637 → **579 m** | 3806 → 3674 m | aynı |
+| 09 | 15,1 → 15,3 m | 67,2 → **52,4 m** | 378,9 → 379,2 m |
+| 03 | 8,2 → 8,1 m | 20,0 → 19,4 m | aynı |
+| 11 | aynı | 427 → 426 m | 4820 → 4787 m |
+| 06 | aynı | 362,0 → 362,3 m | aynı |
+| 01, 04, 05, 10 | aynı | aynı | aynı |
+
+p90 5 uçuşta iyileşiyor, 1'inde 0,3 m kötüleşiyor; ≤10 m oranı 3 uçuşta
+artıyor, 11'de %14,7 → %14,1 düşüyor. Faz 40'ın 10. uçuştaki bozulması
+(136,6 → 395,5 m) yok. Çağrı/kare medyanı 2,93 → 3,10 (ic100'de 3,19).
+
+Yan bulgu: 01, 04, 05 ve 10'da sonuç 29.11 tabanıyla 0,1 m içinde aynı; bu,
+eski LoFTR tabanının bugünkü kodu temsil ettiğine dolaylı işaret (taban
+yeniden koşulmadı).
+
+**Dürüstlük notu:** eşik seçimi bu 10 uçuşun tanısına bakılarak yapıldı;
+ama seçilen değer "ek eşik yok", yani ayarlanan bir sayı değil. Kazanç küçük
+ve 4 uçuşta toplanıyor.
+
+Karar: eşik eşleyiciye bağlı — xfeat-lg için 100 (VPAIR'de gerekli, Faz 39),
+LoFTR için 0. Varsayılan kapalı kalıyor; README'ye girmiyor. Açmadan önce
+LoFTR ic0'ın VPAIR'de sınanması gerekir (Faz 39'da xfeat-lg'de disk tek
+başına işe yaramamıştı).

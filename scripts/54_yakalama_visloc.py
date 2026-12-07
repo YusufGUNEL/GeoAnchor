@@ -13,7 +13,9 @@ R = ROOT / "results"
 # LoFTR tabani 29.11 kosusu: xfeat-lg'de ayni kodla yeniden kosulan taban
 # (xfeatlg_t40) 29.11 sonucunu ucus ucus medyanda 0,2 m icinde tekrarladi; LoFTR'inki 160 dk.
 CIFTLER = [("xfeat-lg", "xfeatlg_t40", "xfeatlg_yk1500_ic100"),
-           ("LoFTR", "loftr_cov", "loftr_yk1500_ic100")]
+           ("LoFTR", "loftr_cov", "loftr_yk1500_ic100"),
+           # Faz 41: LoFTR'de esik yok (yerellestiricinin kendi 40 ic noktasi)
+           ("LoFTR ic0", "loftr_cov", "loftr_yk1500_ic0")]
 ALAN = [("medyan_m", "medyan"), ("p90_m", "p90"), ("max_m", "en kotu"),
         ("basari_10m", "<=10 m"), ("kapsama", "kapsama"), ("loftr", "cagri/kare")]
 

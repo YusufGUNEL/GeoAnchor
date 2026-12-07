@@ -149,6 +149,8 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
     meas = np.zeros(flight.n_frames, bool)
     inl = np.zeros(flight.n_frames)
     err_ne = np.full((flight.n_frames, 2), np.nan)   # işaretli hata (kuzey, doğu), 2.4 SITL için
+    # Faz 41: yeniden konumlanma denemeleri [disk_ic, disk_hata_m, son_ic, son_hata_m, kabul]
+    reloc = np.full((flight.n_frames, 5), np.nan)
     for i in range(flight.n_frames):
         r = d.iloc[i]
         qg = cv2.cvtColor(np.ascontiguousarray(q[i]), cv2.COLOR_RGB2GRAY)
@@ -167,6 +169,12 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
         nl[i] = res.n_loftr
         cov[i] = seq.pf.covariance()
         meas[i], inl[i] = res.measured, res.inliers
+        if res.relocalized:
+            reloc[i] = (res.reloc_disk_ic,
+                        np.hypot(res.reloc_disk_north - gt_n[i], res.reloc_disk_east - gt_e[i]),
+                        res.reloc_ic,
+                        np.hypot(res.reloc_north - gt_n[i], res.reloc_east - gt_e[i]),
+                        float(res.mode == "yeniden konumlanma"))
         if np.isfinite(res.north):
             err[i] = float(np.hypot(res.north - gt_n[i], res.east - gt_e[i]))
             err_ne[i] = (res.north - gt_n[i], res.east - gt_e[i])
@@ -184,7 +192,7 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
             "loftr": float(nl.mean())})
     np.savez(ROOT / "results" / f"20_flight_{fid}{TAG_SUFFIX}.npz", err=err, n_loftr=nl,
              cov=cov, measured=meas, inliers=inl, t_s=d["t_s"].values, odo_dn=dn, odo_de=de,
-             vo_err=vo_err, dist=d["cum_dist_m"].values, err_ne=err_ne)
+             vo_err=vo_err, dist=d["cum_dist_m"].values, err_ne=err_ne, reloc=reloc)
     rec["sure_dk"] = float((time.time() - t0) / 60)
     sat.close()
     return rec
