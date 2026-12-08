@@ -2391,3 +2391,40 @@ Karar: eşik eşleyiciye bağlı — xfeat-lg için 100 (VPAIR'de gerekli, Faz 3
 LoFTR için 0. Varsayılan kapalı kalıyor; README'ye girmiyor. Açmadan önce
 LoFTR ic0'ın VPAIR'de sınanması gerekir (Faz 39'da xfeat-lg'de disk tek
 başına işe yaramamıştı).
+
+## Faz 42 — LoFTR eşiksiz yeniden yakalama VPAIR'de (2026-12-08)
+
+Soru: Faz 41'in LoFTR kararı (`--yakalama-yaricap 1500 --yakalama-ic 0`)
+VPAIR'de de tutuyor mu? Faz 39'da xfeat-lg'de disk tek başına işe
+yaramamış, eşik gerekmişti.
+
+Koşu: `20_multiflight.py --veri <veri>/vpair/ucus --flights vp --matcher loftr
+--yakalama-yaricap 1500 --yakalama-ic 0 --tag vpair_loftr_yk1500_ic0`
+(82,6 dk). Taban Faz 36'nın `vpair_loftr` koşusu (yeniden koşulmadı).
+
+| | medyan | p90 | en kötü | ≤10 m | ≤20 m | >100 m | çağrı/kare |
+|---|---|---|---|---|---|---|---|
+| LoFTR taban | 8,53 m | 562,6 m | 2 899 m | %54,0 | %65,3 | %22,4 | 2,79 |
+| **LoFTR disk 1500 + ic0** | **8,22 m** | **360,7 m** | **1 961 m** | **%55,6** | **%68,0** | **%19,6** | 3,06 |
+| xfeat-lg disk 1500 + eşik 100 (Faz 39) | 6,92 m | 106,2 m | 762 m | %63,3 | %78,1 | %10,2 | 2,31 |
+
+- Her ölçüde iyileşme var; xfeat-lg'deki gibi bir yanlış sıçrama yok.
+- Yeniden konumlanma kaydı (`reloc`): 131 denemenin 8'i eşleşme buldu,
+  8'i de doğru (≤150 m); iç nokta 56-520. Eşik 100 bunların 5'ini atardı.
+  LoFTR'de VPAIR'de de yanlış kabul yok; Faz 41'in "LoFTR için 0" kararıyla
+  uyumlu.
+- Kayıp kesimleri (>100 m, ≥5 kare): 9 kesim 588 kare → 10 kesim 507 kare.
+  En büyüğü (41,6-55,4 km, 341 kare, en kötü 2,9 km) ikiye bölünüyor:
+  41,6-46,1 km 105 kare ve 46,4-55,4 km 231 kare (en kötü 1,96 km).
+  85. km'deki kesim 45 → 5 kareye iniyor; 91,2 km'de 7 karelik yeni kesim.
+- Kazanç xfeat-lg'ninkinden küçük (p90 563 → 361 m; xfeat-lg'de 437 → 106 m).
+  Kalan uzun kayıp Faz 37/39'daki orman kesimi.
+
+**Dürüstlük notu:** tek uçuş; eşik değeri (0) bu veride seçilmedi,
+UAV-VisLoc tanısından geliyor. LoFTR ic100 VPAIR'de koşulmadı, yani
+"eşik VPAIR'de de zarar verir" doğrudan ölçülmedi; reloc kaydı yalnız
+dolaylı işaret (8 doğrunun 5'i <100).
+
+Karar: eşik eşleyiciye bağlı kalıyor (xfeat-lg 100, LoFTR 0); iki veri
+kümesinde de zararsız. Varsayılan yine kapalı; açmak için `--yakalama-ic`
+varsayılanının eşleyiciye göre seçilmesi gerekir.
