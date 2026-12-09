@@ -2441,5 +2441,7 @@ Koşu: `20_multiflight.py --veri <veri>/vpair/ucus --flights vp --matcher loftr
 UAV-VisLoc tanısından geliyor.
 
 Karar: eşik eşleyiciye bağlı kalıyor (xfeat-lg 100, LoFTR 0); iki veri
-kümesinde de zararsız. Varsayılan yine kapalı; açmak için `--yakalama-ic`
-varsayılanının eşleyiciye göre seçilmesi gerekir.
+kümesinde de zararsız. `--yakalama-ic` verilmezse artık eşleyiciye göre
+seçiliyor: `--yakalama-yaricap` açıksa xfeat-lg 100, diğerleri 0
+(`yakalama_ic_sec`, `tests/test_yakalama.py`); açıkça verilen değer korunuyor.
+Yeniden yakalamanın kendisi (yarıçap) varsayılan olarak kapalı kalıyor.

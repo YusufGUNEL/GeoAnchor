@@ -198,6 +198,18 @@ def do_flight(fid: str, emb: Dinov2Embedder, matcher: LoFTRMatcher) -> dict:
     return rec
 
 
+# Faz 41/42: yeniden konumlanma esigi esleyiciye bagli. xfeat-lg'de 100 (VPAIR'de
+# gerekli, Faz 39); LoFTR'de esik dogrulari atiyor, yanlis ayiklamiyor (0).
+YAKALAMA_IC_VARSAYILAN = {"xfeat-lg": 100}
+
+
+def yakalama_ic_sec(matcher, yaricap, ic):
+    """--yakalama-ic verilmediyse: disk aramasi aciksa esleyicinin esigi, degilse 0."""
+    if ic is not None:
+        return ic
+    return YAKALAMA_IC_VARSAYILAN.get(matcher, 0) if yaricap > 0 else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--matcher", default="loftr",
@@ -209,8 +221,9 @@ def main():
                     help="IHA olcegini kare basina yerden yukseklikle olcekle")
     ap.add_argument("--yakalama-yaricap", type=float, default=0.0,
                     help="kayipken once tahmin cevresinde bu yaricapta (m) ara; 0 = kapali")
-    ap.add_argument("--yakalama-ic", type=int, default=0,
-                    help="yeniden konumlanmayi yalniz bu kadar ic noktayla kabul et; 0 = kapali")
+    ap.add_argument("--yakalama-ic", type=int, default=None,
+                    help="yeniden konumlanmayi yalniz bu kadar ic noktayla kabul et; 0 = kapali; "
+                         "verilmezse --yakalama-yaricap aciksa xfeat-lg 100, digerleri 0")
     ap.add_argument("--flights", default=None,
                     help="bosluklu liste; verilmezse hazir olanlarin hepsi")
     ap.add_argument("--veri", default=None,
@@ -221,7 +234,8 @@ def main():
     set_out(a.tag)
     global STRIDE, ESLEME_ARALIGI, DATA, KARE_OLCEK, YAKALAMA_M, YAKALAMA_IC
     STRIDE, ESLEME_ARALIGI, KARE_OLCEK = a.stride, a.esleme_araligi, a.kare_olcek
-    YAKALAMA_M, YAKALAMA_IC = a.yakalama_yaricap, a.yakalama_ic
+    YAKALAMA_M = a.yakalama_yaricap
+    YAKALAMA_IC = yakalama_ic_sec(a.matcher, a.yakalama_yaricap, a.yakalama_ic)
     if a.veri:
         DATA = a.veri
     ready = (a.flights.split() if a.flights else
