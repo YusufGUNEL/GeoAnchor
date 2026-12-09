@@ -2420,10 +2420,25 @@ Koşu: `20_multiflight.py --veri <veri>/vpair/ucus --flights vp --matcher loftr
 - Kazanç xfeat-lg'ninkinden küçük (p90 563 → 361 m; xfeat-lg'de 437 → 106 m).
   Kalan uzun kayıp Faz 37/39'daki orman kesimi.
 
+**Eşik 100 çeşidi** (`--yakalama-ic 100 --tag vpair_loftr_yk1500_ic100`,
+94 dk, 2026-12-09):
+
+| | medyan | p90 | en kötü | ≤10 m | ≤20 m | >100 m | çağrı/kare |
+|---|---|---|---|---|---|---|---|
+| LoFTR taban | 8,53 m | 562,6 m | 2 899 m | %54,0 | %65,3 | %22,4 | 2,79 |
+| LoFTR disk 1500 + ic0 | 8,22 m | 360,7 m | 1 961 m | %55,6 | %68,0 | %19,6 | 3,06 |
+| LoFTR disk 1500 + ic100 | 8,73 m | **971,6 m** | 2 946 m | %53,6 | %64,6 | %26,4 | 3,28 |
+
+- Eşik 100 tabandan da kötü: p90 563 → 972 m, >100 m %22,4 → %26,4.
+  28,7-35,4 km'de 182 karelik yeni kayıp (en kötü 1,2 km); ic0'da burada
+  7, 8 ve 28 karelik üç kısa kesim var.
+- 164 denemenin 14'ü eşleşme buldu, 14'ü de doğru (iç nokta 46-573);
+  eşik bunların 5'ini (46-65) attı, atacak yanlış yoktu.
+- Faz 41'in UAV-VisLoc tanısı VPAIR'de doğrudan ölçümle doğrulandı:
+  LoFTR'de eşik 100 doğru yeniden konumlanmaları atıyor, yanlış ayıklamıyor.
+
 **Dürüstlük notu:** tek uçuş; eşik değeri (0) bu veride seçilmedi,
-UAV-VisLoc tanısından geliyor. LoFTR ic100 VPAIR'de koşulmadı, yani
-"eşik VPAIR'de de zarar verir" doğrudan ölçülmedi; reloc kaydı yalnız
-dolaylı işaret (8 doğrunun 5'i <100).
+UAV-VisLoc tanısından geliyor.
 
 Karar: eşik eşleyiciye bağlı kalıyor (xfeat-lg 100, LoFTR 0); iki veri
 kümesinde de zararsız. Varsayılan yine kapalı; açmak için `--yakalama-ic`
