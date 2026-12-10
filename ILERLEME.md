@@ -2445,3 +2445,44 @@ kümesinde de zararsız. `--yakalama-ic` verilmezse artık eşleyiciye göre
 seçiliyor: `--yakalama-yaricap` açıksa xfeat-lg 100, diğerleri 0
 (`yakalama_ic_sec`, `tests/test_yakalama.py`); açıkça verilen değer korunuyor.
 Yeniden yakalamanın kendisi (yarıçap) varsayılan olarak kapalı kalıyor.
+
+## Faz 43 — LoFTR tabanı bugünkü kodla (2026-12-10)
+
+Faz 40-41'in LoFTR karşılaştırmaları 29.11 tabanına (`loftr_cov`) karşıydı.
+Taban bugünkü kodla yeniden koşuldu: `20_multiflight.py --matcher loftr
+--tag loftr_t40` (10 uçuş, 209 dk). `54_yakalama_visloc.py` artık LoFTR
+için `loftr_t40`'ı taban alıyor; ilk satırı tekrar kontrolü.
+
+**Tekrar:** 8 uçuş 29.11 sonucuyla aynı (medyan, p90, en kötü, ≤10 m).
+Farklı olan ikisi:
+
+| uçuş | medyan | p90 | en kötü | ≤10 m |
+|---|---|---|---|---|
+| 03 | 8,2 → 8,1 m | 20,0 → 19,4 m | 331,2 → 331,1 m | %63,0 → %63,3 |
+| 11 | aynı | 427,4 → 425,5 m | 4 820 → 4 787 m | %14,7 → %14,1 |
+
+Uçuşların medyanı değişmiyor (19,77 m).
+
+**Düzeltme (Faz 41):** Faz 41'de eşiksiz çeşide (ic0) yazılan 03 ve 11
+farkları yöntemden değil bu taban kaymasından geliyor; yeni tabana göre
+ic0 03 ve 11'de birebir aynı. Yeni tabana göre ic0:
+
+| uçuş | medyan | p90 | en kötü |
+|---|---|---|---|
+| 02 | 47,9 → 44,8 m | 390,9 → 365,1 m | aynı |
+| 08 | 637,2 → 578,9 m | 3 806 → 3 674 m | aynı |
+| 09 | 15,1 → 15,3 m | 67,2 → 52,4 m | 378,9 → 379,2 m |
+| 06 | 15,2 → 15,1 m | 362,0 → 362,3 m | aynı |
+| 01, 03, 04, 05, 10, 11 | aynı | aynı | aynı |
+
+p90 3 uçuşta iyileşiyor (Faz 41'de 5 yazılmıştı), 1'inde 0,3 m kötüleşiyor;
+≤10 m 2 uçuşta artıyor, hiçbirinde düşmüyor (Faz 41'deki 11. uçuş düşüşü
+taban kaymasıydı). Sonuç değişmiyor: ic0 zararsız, kazanç küçük ve 02, 08,
+09'da.
+
+**Faz 40 (ic100) yeni tabanla:** p90 8 uçuşta kötü, 0'ında iyi; en kötü 6
+uçuşta kötü; 10. uçuş medyanı 136,6 → 395,5 m. Faz 40'ın kararı aynen
+geçerli.
+
+Karar değişmiyor: LoFTR için eşik 0, xfeat-lg için 100; yeniden yakalama
+varsayılan olarak kapalı.
